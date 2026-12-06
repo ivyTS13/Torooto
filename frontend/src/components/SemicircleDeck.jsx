@@ -48,12 +48,15 @@ const CardBack = React.memo(({ card, style, lift, isSelected, onSelect }) => {
   );
 });
 
-export default function SemicircleDeck() {
+export default function SemicircleDeck({ embedded = false }) {
   const availableCards = useDrawerStore((state) => state.availableCards);
   const pickManualCard = useDrawerStore((state) => state.pickManualCard);
   const [selectedCardId, setSelectedCardId] = useState(null);
   const selectedCardIdRef = useRef(null);
-  const [windowWidth, setWindowWidth] = useState(window.innerWidth);
+  const [windowWidth, setWindowWidth] = useState(
+    typeof window !== "undefined" ? window.innerWidth : 1024,
+  );
+  const [containerWidth, setContainerWidth] = useState(0);
   const containerRef = useRef(null);
 
   useEffect(() => {
@@ -73,6 +76,35 @@ export default function SemicircleDeck() {
       window.removeEventListener("resize", handleResize);
     };
   }, []);
+
+  const hasAvailableCards = Boolean(availableCards?.length);
+
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!hasAvailableCards || !el) return undefined;
+
+    const rafId = window.requestAnimationFrame(() => {
+      if (containerRef.current) {
+        setContainerWidth(containerRef.current.clientWidth || 0);
+      }
+    });
+
+    let observer = null;
+    if (typeof ResizeObserver !== "undefined") {
+      observer = new ResizeObserver((entries) => {
+        const entryWidth = entries[0]?.contentRect?.width;
+        if (typeof entryWidth === "number" && entryWidth > 0) {
+          setContainerWidth(entryWidth);
+        }
+      });
+      observer.observe(el);
+    }
+
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      observer?.disconnect();
+    };
+  }, [hasAvailableCards]);
 
   useEffect(() => {
     const handleClick = (e) => {
@@ -104,17 +136,21 @@ export default function SemicircleDeck() {
     [pickManualCard],
   );
 
+  const effectiveWidth = containerWidth > 0 ? containerWidth : windowWidth;
+
   const cardStyles = useMemo(() => {
     if (!availableCards?.length) return [];
 
     const totalCards = availableCards.length;
-    const isMobile = windowWidth < 768;
-    const CARD_WIDTH = isMobile ? 56 : 92;
-    const CARD_HEIGHT = isMobile ? 96 : 154;
-    const MAX_SPAN = Math.max(0, Math.min(windowWidth - CARD_WIDTH - 24, 900 - CARD_WIDTH));
-    const MAX_SPACING = isMobile ? 10 : 14;
-    const FAN_ANGLE = isMobile ? 56 : 58;
-    const ARCH_HEIGHT = isMobile ? 12 : 24;
+    const isMobile = effectiveWidth < 768;
+    const CARD_WIDTH = isMobile ? 54 : 86;
+    const CARD_HEIGHT = isMobile ? 92 : 144;
+    const SIDE_SAFE_MARGIN = isMobile ? 104 : 200;
+    const MAX_SPAN = Math.max(0, Math.min(effectiveWidth - SIDE_SAFE_MARGIN, 700));
+    const MAX_SPACING = isMobile ? 9.5 : 13;
+    const FAN_ANGLE = isMobile ? 36 : 42;
+    const BASE_SINK = isMobile ? 18 : 28;
+    const ARCH_DROP = isMobile ? 36 : 56;
     const spacing =
       totalCards > 1 ? Math.min(MAX_SPACING, MAX_SPAN / (totalCards - 1)) : 0;
 
@@ -124,7 +160,7 @@ export default function SemicircleDeck() {
       const x = (index - (totalCards - 1) / 2) * spacing;
       const normalized =
         (index - (totalCards - 1) / 2) / ((totalCards - 1) / 2 || 1);
-      const y = -(1 - normalized * normalized) * ARCH_HEIGHT;
+      const y = BASE_SINK - (1 - normalized * normalized) * ARCH_DROP;
       return {
         x,
         y,
@@ -134,19 +170,22 @@ export default function SemicircleDeck() {
         index,
       };
     });
-  }, [availableCards, windowWidth]);
+  }, [availableCards, effectiveWidth]);
 
   if (!availableCards?.length) return null;
 
-  const isMobile = windowWidth < 768;
-  const DECK_CONTAINER_HEIGHT = isMobile ? 188 : 270;
-  const MAX_WIDTH = Math.min(windowWidth - 16, 900);
-  const HOVER_LIFT = isMobile ? 30 : 52;
+  const isMobile = effectiveWidth < 768;
+  const CARD_WIDTH = isMobile ? 54 : 86;
+  const DECK_CONTAINER_HEIGHT = isMobile ? 176 : 240;
+  const MAX_WIDTH = Math.max(CARD_WIDTH, Math.min(effectiveWidth - 16, 920));
+  const HOVER_LIFT = isMobile ? 28 : 44;
 
   return (
     <div
       ref={containerRef}
-      className="fixed inset-x-0 bottom-0 z-30 flex justify-center pointer-events-none select-none overflow-x-clip"
+      className={`${
+        embedded ? "absolute" : "fixed"
+      } inset-x-0 bottom-0 z-20 flex justify-center pointer-events-none select-none overflow-hidden`}
     >
       <div
         aria-hidden="true"

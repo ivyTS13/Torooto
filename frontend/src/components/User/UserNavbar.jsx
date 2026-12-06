@@ -1,10 +1,12 @@
 import React, { useState, useRef, useEffect } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import { motion as Motion, AnimatePresence } from "framer-motion";
-import { User, LogOut, LogIn, Menu, X } from "lucide-react";
+import { Menu, X } from "lucide-react";
 import useAuthStore from "../../stores/authStore";
+import useRagConsultationStore from "../../stores/ragConsultationStore";
 import logoUrl from "../../assets/name.svg";
 import EngravedAvatar from "../common/EngravedAvatar";
+import ArchiveGuideDrawer from "../rag/ArchiveGuideDrawer";
 
 const NAV_ITEMS = [
   { label: "Tarot", to: "/" },
@@ -17,6 +19,8 @@ const RITUAL_EASE = [0.22, 1, 0.36, 1];
 export default function UserNavbar({ currentPath: propPath }) {
   const user = useAuthStore((state) => state.user);
   const logout = useAuthStore((state) => state.logout);
+  const openGuideDrawer = useRagConsultationStore((state) => state.openGuideDrawer);
+  const isGuideOpen = useRagConsultationStore((state) => state.isGuideOpen);
   const navigate = useNavigate();
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -77,28 +81,28 @@ export default function UserNavbar({ currentPath: propPath }) {
   return (
     <header
       ref={navContainerRef}
-      className="fixed top-0 left-0 right-0 z-40 border-b border-[#C5A059]/20 bg-[#0B0A0E]/95"
+      className="fixed top-0 left-0 right-0 z-[60] border-b border-[#C5A059]/20 bg-[#0B0A0E]/95 backdrop-blur-md font-sans"
     >
       <nav
         aria-label="Primary navigation"
-        className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 px-3 sm:px-6 md:px-8"
+        className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 md:px-8"
       >
         <Link
           to="/"
           onClick={() => setMobileMenuOpen(false)}
-          className="flex shrink-0 items-center rounded-sm py-1 transition-opacity duration-300 ease-ritual hover:opacity-85 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#C5A059]"
+          className="flex shrink-0 items-center rounded-sm py-1 transition-opacity hover:opacity-85 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#C5A059]"
         >
           <img
             src={logoUrl}
             alt="Torooto"
-            width={140}
-            height={32}
-            className="block h-6 w-auto sm:h-8 md:h-9 object-contain"
+            width={136}
+            height={30}
+            className="block h-6 w-auto sm:h-7 md:h-8 object-contain"
           />
         </Link>
 
-        {/* Desktop & Tablet Navigation (>= md) */}
-        <div className="flex items-center gap-2 md:gap-4">
+        {/* Desktop & Tablet Navigation */}
+        <div className="flex items-center gap-3 md:gap-4">
           <div className="hidden md:flex items-center border-r border-[#C5A059]/20 pr-4 gap-2">
             {NAV_ITEMS.map((item) => {
               const isActive = isNavItemActive(item.to);
@@ -106,10 +110,10 @@ export default function UserNavbar({ currentPath: propPath }) {
                 <Link
                   key={item.to}
                   to={item.to}
-                  className={`relative px-3 py-2 text-sm font-display tracking-[0.12em] uppercase transition-colors duration-300 ease-ritual rounded-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#C5A059] ${
+                  className={`relative px-3 py-2 font-display text-xs uppercase tracking-[0.14em] transition-colors rounded-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#C5A059] ${
                     isActive
                       ? "text-[#C5A059]"
-                      : "text-[#9E9689] hover:text-[#E8E2D5]"
+                      : "text-[#9E9689] hover:text-[#F5F0E6]"
                   }`}
                 >
                   {item.label}
@@ -122,6 +126,24 @@ export default function UserNavbar({ currentPath: propPath }) {
                 </Link>
               );
             })}
+
+            <button
+              type="button"
+              onClick={openGuideDrawer}
+              className={`relative px-3 py-2 font-display text-xs uppercase tracking-[0.14em] transition-colors rounded-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#C5A059] ${
+                isGuideOpen
+                  ? "text-[#C5A059]"
+                  : "text-[#9E9689] hover:text-[#F5F0E6]"
+              }`}
+            >
+              Guide
+              {isGuideOpen && (
+                <span
+                  aria-hidden="true"
+                  className="absolute inset-x-2 -bottom-[1px] h-[1px] bg-[#C5A059]"
+                />
+              )}
+            </button>
           </div>
 
           <div className="relative shrink-0" ref={dropdownRef}>
@@ -133,7 +155,7 @@ export default function UserNavbar({ currentPath: propPath }) {
                   aria-label="Open account menu"
                   aria-expanded={dropdownOpen}
                   aria-haspopup="menu"
-                  className="flex items-center gap-2 rounded-sm p-1 transition-colors duration-300 ease-ritual hover:bg-[#141218] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#C5A059]"
+                  className="flex items-center rounded-sm p-1 transition-colors hover:bg-[#141218] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#C5A059]"
                 >
                   <EngravedAvatar user={user} size={32} className="rounded-sm" />
                 </button>
@@ -142,33 +164,29 @@ export default function UserNavbar({ currentPath: propPath }) {
                   {dropdownOpen && (
                     <Motion.div
                       role="menu"
-                      initial={{ opacity: 0, y: 8 }}
+                      initial={{ opacity: 0, y: 6 }}
                       animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: 6 }}
-                      transition={{ duration: 0.25, ease: RITUAL_EASE }}
+                      exit={{ opacity: 0, y: 4 }}
+                      transition={{ duration: 0.2, ease: RITUAL_EASE }}
                       className="folio-plate folio-inset absolute right-0 mt-2.5 w-60 max-w-[calc(100vw-1.5rem)] rounded-sm overflow-hidden z-50"
                     >
-                      <div className="relative border-b border-[#C5A059]/20 bg-[#1C1917]/50 px-5 py-4">
-                        <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#C5A059]">
-                          Account
-                        </p>
-                        <p className="mt-1 font-serif text-lg font-medium text-[#E8E2D5] truncate">
+                      <div className="border-b border-[#C5A059]/20 bg-[#18161F] px-4 py-3.5">
+                        <p className="text-sm font-semibold text-[#F7F3EB] truncate">
                           {user.name || "Member"}
                         </p>
-                        <p className="mt-0.5 font-mono text-[11px] text-[#9E9689] truncate">
+                        <p className="mt-0.5 font-mono text-xs text-[#9E9689] truncate">
                           {user.email}
                         </p>
                       </div>
 
-                      <div className="p-2 space-y-1">
+                      <div className="p-1.5 space-y-0.5">
                         <Link
                           role="menuitem"
                           to={user.is_superuser ? "/admin/profile" : "/profile"}
                           onClick={() => setDropdownOpen(false)}
-                          className="flex items-center gap-3 px-3.5 py-2.5 text-xs font-display tracking-[0.15em] uppercase text-[#E8E2D5] hover:bg-[#1C1917] hover:text-[#C5A059] rounded-sm transition-colors duration-300 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#C5A059]"
+                          className="block px-3.5 py-2 text-xs font-medium text-[#EDE7DC] hover:bg-white/[0.05] hover:text-[#DFC285] rounded-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#C5A059]"
                         >
-                          <User size={15} className="text-[#8A6D3B]" />
-                          <span>Profile</span>
+                          Profile
                         </Link>
 
                         <div className="brass-divider my-1" />
@@ -177,10 +195,9 @@ export default function UserNavbar({ currentPath: propPath }) {
                           role="menuitem"
                           type="button"
                           onClick={handleLogout}
-                          className="w-full flex items-center gap-3 px-3.5 py-2.5 text-xs font-display tracking-[0.15em] uppercase text-[#C9A49A] hover:bg-[#5E1914]/35 hover:text-[#E8E2D5] rounded-sm transition-colors duration-300 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#C5A059]"
+                          className="w-full text-left px-3.5 py-2 text-xs font-medium text-[#E4B8B0] hover:bg-[#5E1914]/35 hover:text-[#F7F3EB] rounded-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#C5A059]"
                         >
-                          <LogOut size={15} />
-                          <span>Sign out</span>
+                          Sign out
                         </button>
                       </div>
                     </Motion.div>
@@ -191,15 +208,14 @@ export default function UserNavbar({ currentPath: propPath }) {
               <Link
                 to="/login"
                 onClick={() => setMobileMenuOpen(false)}
-                className="inline-flex items-center gap-1.5 border border-[#C5A059]/35 bg-[#141218] px-3 py-1.5 text-[11px] sm:text-xs font-display uppercase tracking-[0.12em] text-[#E8E2D5] rounded-sm transition-colors duration-300 ease-ritual hover:border-[#C5A059]/65 hover:text-[#C5A059] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#C5A059]"
+                className="inline-flex items-center rounded-sm border border-[#C5A059]/35 bg-[#141218] px-3.5 py-1.5 text-xs font-medium text-[#F5F0E6] transition-colors hover:border-[#C5A059]/70 hover:text-[#DFC285] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#C5A059]"
               >
-                <LogIn size={14} className="text-[#C5A059]" />
-                <span>Sign In</span>
+                Sign in
               </Link>
             )}
           </div>
 
-          {/* Mobile Menu Trigger (< 768px) */}
+          {/* Mobile Menu Trigger */}
           <button
             type="button"
             onClick={toggleMobileMenu}
@@ -208,25 +224,25 @@ export default function UserNavbar({ currentPath: propPath }) {
             }
             aria-expanded={mobileMenuOpen}
             aria-controls="mobile-primary-drawer"
-            className="md:hidden inline-flex items-center justify-center p-2 rounded-sm border border-[#C5A059]/25 bg-[#141218] text-[#E8E2D5] hover:border-[#C5A059]/60 hover:text-[#C5A059] transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#C5A059]"
+            className="md:hidden inline-flex items-center justify-center p-2 rounded-sm border border-[#C5A059]/25 bg-[#141218] text-[#F5F0E6] hover:border-[#C5A059]/60 transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#C5A059]"
           >
             {mobileMenuOpen ? <X size={18} /> : <Menu size={18} />}
           </button>
         </div>
       </nav>
 
-      {/* Mobile Drawer Panel (< 768px) */}
+      {/* Mobile Drawer Panel */}
       <AnimatePresence>
         {mobileMenuOpen && (
           <Motion.div
             id="mobile-primary-drawer"
-            initial={{ opacity: 0, y: -8 }}
+            initial={{ opacity: 0, y: -6 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -8 }}
-            transition={{ duration: 0.28, ease: RITUAL_EASE }}
-            className="md:hidden border-t border-[#C5A059]/20 bg-[#141218] px-4 py-3 shadow-plate"
+            exit={{ opacity: 0, y: -6 }}
+            transition={{ duration: 0.22, ease: RITUAL_EASE }}
+            className="md:hidden border-t border-[#C5A059]/20 bg-[#121116] px-4 py-2 shadow-2xl"
           >
-            <div className="flex flex-col divide-y divide-[#C5A059]/15">
+            <div className="flex flex-col divide-y divide-white/[0.07]">
               {NAV_ITEMS.map((item) => {
                 const isActive = isNavItemActive(item.to);
                 return (
@@ -234,26 +250,32 @@ export default function UserNavbar({ currentPath: propPath }) {
                     key={item.to}
                     to={item.to}
                     onClick={() => setMobileMenuOpen(false)}
-                    className={`flex items-center justify-between py-3 px-2 font-display text-xs uppercase tracking-[0.18em] rounded-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#C5A059] ${
+                    className={`flex items-center justify-between py-3 px-2 font-display text-xs uppercase tracking-[0.16em] transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#C5A059] ${
                       isActive
-                        ? "text-[#C5A059] bg-[#1C1917]"
-                        : "text-[#E8E2D5] hover:text-[#C5A059]"
+                        ? "text-[#C5A059]"
+                        : "text-[#EDE7DC] hover:text-[#DFC285]"
                     }`}
                   >
                     <span>{item.label}</span>
-                    {isActive && (
-                      <span
-                        aria-hidden="true"
-                        className="h-1.5 w-1.5 rotate-45 bg-[#C5A059]"
-                      />
-                    )}
                   </Link>
                 );
               })}
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  openGuideDrawer();
+                }}
+                className="flex items-center justify-between py-3 px-2 font-display text-xs uppercase tracking-[0.16em] text-[#EDE7DC] hover:text-[#DFC285] transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#C5A059]"
+              >
+                <span>Guide</span>
+              </button>
             </div>
           </Motion.div>
         )}
       </AnimatePresence>
+
+      <ArchiveGuideDrawer />
     </header>
   );
 }

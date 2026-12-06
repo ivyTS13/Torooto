@@ -63,7 +63,7 @@ export default function LunarPhaseDial({ pulseStep = 0, date }) {
       type="button"
       onClick={() => setManualTurn((n) => n + 1)}
       aria-label={`Lunar telemetry: ${lunar.label}, ${lunar.illumination}% illuminated, day ${lunar.ageDay} of cycle. Activate to rotate astrolabe ring.`}
-      className="group inline-flex items-center gap-2.5 rounded-sm border border-[#C5A059]/25 bg-[#141218]/90 px-2.5 py-1.5 text-left transition-colors duration-300 hover:border-[#C5A059]/60 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#C5A059]"
+      className="group inline-flex items-center gap-2.5 rounded-sm border border-[#C5A059]/25 bg-[#141218]/90 px-2.5 py-1.5 text-left font-sans transition-colors hover:border-[#C5A059]/55 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#C5A059]"
       title={`${lunar.label} · ${lunar.illumination}% illumination`}
     >
       <span className="relative flex h-8 w-8 shrink-0 items-center justify-center">
@@ -126,15 +126,15 @@ export default function LunarPhaseDial({ pulseStep = 0, date }) {
       </span>
 
       <span className="hidden sm:flex flex-col leading-tight">
-        <span className="font-serif text-xs font-medium text-[#E8E2D5] group-hover:text-[#C5A059] transition-colors">
+        <span className="font-sans text-xs font-medium text-[#F5F0E6] group-hover:text-[#DFC285] transition-colors">
           {lunar.label}
         </span>
-        <span className="font-mono text-[9px] uppercase tracking-[0.16em] text-[#9E9689] tabular-nums">
+        <span className="font-mono text-[10px] text-[#9E9689] tabular-nums">
           {lunar.illumination}% · Day {lunar.ageDay}
         </span>
       </span>
 
-      <span className="sm:hidden font-mono text-[10px] uppercase tracking-[0.14em] text-[#C5A059] tabular-nums">
+      <span className="sm:hidden font-mono text-[10px] text-[#DFC285] tabular-nums">
         {lunar.illumination}%
       </span>
     </button>

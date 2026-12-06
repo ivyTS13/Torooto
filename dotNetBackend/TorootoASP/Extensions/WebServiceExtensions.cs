@@ -66,6 +66,42 @@ public static class WebServiceExtensions
                         Window = TimeSpan.FromMinutes(1),
                         QueueLimit = 0
                     }));
+
+            options.AddPolicy("RagBurstLimit", httpContext =>
+            {
+                var partition = httpContext.User.TryGetUserId(out var userId)
+                    ? $"u:{userId:N}"
+                    : $"ip:{httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown"}";
+
+                return RateLimitPartition.GetFixedWindowLimiter(
+                    partitionKey: partition,
+                    factory: _ => new FixedWindowRateLimiterOptions
+                    {
+                        PermitLimit = 6,
+                        Window = TimeSpan.FromSeconds(30),
+                        QueueLimit = 0
+                    });
+            });
+
+            options.AddPolicy("AuthRegisterLimit", httpContext =>
+                RateLimitPartition.GetFixedWindowLimiter(
+                    partitionKey: $"reg:{httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown"}",
+                    factory: _ => new FixedWindowRateLimiterOptions
+                    {
+                        PermitLimit = 5,
+                        Window = TimeSpan.FromMinutes(5),
+                        QueueLimit = 0
+                    }));
+
+            options.AddPolicy("AuthLoginLimit", httpContext =>
+                RateLimitPartition.GetFixedWindowLimiter(
+                    partitionKey: $"login:{httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown"}",
+                    factory: _ => new FixedWindowRateLimiterOptions
+                    {
+                        PermitLimit = 10,
+                        Window = TimeSpan.FromMinutes(1),
+                        QueueLimit = 0
+                    }));
         });
 
         return services;
@@ -79,16 +115,28 @@ public static class WebServiceExtensions
         if (result.IsSuccess)
             return controller.Ok(new ApiResponse<T>(true, result.Value, successMessage));
 
-        return result.Error.Type switch
-        {
-            ErrorType.Validation => controller.BadRequest(new ApiResponse<object>(false, null, result.Error.Message)),
-            ErrorType.NotFound => controller.NotFound(new ApiResponse<object>(false, null, result.Error.Message)),
-            ErrorType.Conflict => controller.Conflict(new ApiResponse<object>(false, null, result.Error.Message)),
-            ErrorType.Unauthorized => controller.Unauthorized(new ApiResponse<object>(false, null, result.Error.Message)),
-            ErrorType.Forbidden => controller.StatusCode(StatusCodes.Status403Forbidden, new ApiResponse<object>(false, null, result.Error.Message)),
-            _ => controller.StatusCode(StatusCodes.Status500InternalServerError, new ApiResponse<object>(false, null, result.Error.Message))
-        };
+        return controller.StatusCode(
+            MapStatusCode(result.Error.Type),
+            new ApiResponse<object>(false, null, result.Error.Message));
     }
+
+    public static IResult ToErrorIResult(this DomainError error) =>
+        TypedResults.Json(
+            new ApiResponse<object>(false, null, error.Message),
+            statusCode: MapStatusCode(error.Type));
+
+    private static int MapStatusCode(ErrorType type) =>
+        type switch
+        {
+            ErrorType.Validation => StatusCodes.Status400BadRequest,
+            ErrorType.NotFound => StatusCodes.Status404NotFound,
+            ErrorType.Conflict => StatusCodes.Status409Conflict,
+            ErrorType.Unauthorized => StatusCodes.Status401Unauthorized,
+            ErrorType.Forbidden => StatusCodes.Status403Forbidden,
+            ErrorType.RateLimited => StatusCodes.Status429TooManyRequests,
+            ErrorType.ServiceUnavailable => StatusCodes.Status503ServiceUnavailable,
+            _ => StatusCodes.Status500InternalServerError
+        };
 
     public static bool TryGetUserId(this ClaimsPrincipal principal, out Guid userId)
     {

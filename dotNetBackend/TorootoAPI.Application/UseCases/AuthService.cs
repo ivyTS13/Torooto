@@ -53,6 +53,14 @@ internal sealed class AuthService(
         if (user is null || string.IsNullOrEmpty(user.HashedPassword) || !passwordHasher.Verify(user.HashedPassword, dto.Password))
             return Result.Failure<AuthTokenResponseDto>(DomainError.Unauthorized("Invalid credentials."));
 
+        if (!user.IsActive)
+        {
+            var reasonMessage = string.IsNullOrWhiteSpace(user.BanReason)
+                ? "This account has been suspended by an administrator."
+                : $"This account has been suspended: {user.BanReason}";
+            return Result.Failure<AuthTokenResponseDto>(DomainError.Forbidden(reasonMessage));
+        }
+
         var token = tokenService.GenerateJwtToken(user);
         return Result.Success(new AuthTokenResponseDto(token, "bearer"));
     }

@@ -1,13 +1,13 @@
 import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { motion as Motion } from "framer-motion";
-import { Key, Mail, Loader2, AlertCircle } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import useAuthStore from "../stores/authStore";
 import PageLayout from "../components/User/UserLayout";
 
 const Login = () => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const { login, isLoading, error, clearError } = useAuthStore();
   const navigate = useNavigate();
 
@@ -27,107 +27,99 @@ const Login = () => {
 
   return (
     <PageLayout currentPath="/login">
-      <div className="relative z-20 flex w-full items-center justify-center py-6">
-        <Motion.div
-          initial={{ opacity: 0, y: 14 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
-          className="w-full max-w-md"
-        >
-          <div className="folio-plate folio-inset rounded-sm p-7 sm:p-10">
-            <div className="text-center mb-7">
-              <div className="mx-auto mb-4 flex h-10 w-10 items-center justify-center border border-[#C5A059]/40 bg-[#1C1917] rounded-sm">
-                <span className="font-display text-xs tracking-[0.2em] text-[#C5A059]">
-                  I
-                </span>
-              </div>
-              <h1 className="font-display text-2xl sm:text-3xl tracking-[0.14em] uppercase text-[#E8E2D5]">
-                Sign In
-              </h1>
-              <p className="mt-2 font-serif italic text-base text-[#9E9689]">
-                Return to your reading table and saved archive
-              </p>
-              <div className="brass-divider mt-5" />
-            </div>
+      <div className="relative z-10 w-full max-w-[360px] mx-auto py-8 sm:py-12 font-sans">
+        <div className="mb-7">
+          <h1 className="font-display text-2xl sm:text-3xl tracking-[0.06em] uppercase text-[#F7F3EB]">
+            Sign in
+          </h1>
+          <p className="mt-2 text-sm text-[#9E9689]">
+            Continue to your saved readings.
+          </p>
+        </div>
 
-            {error && (
-              <div
-                role="alert"
-                className="mb-5 flex items-center gap-2.5 rounded-sm border border-[#8B3A32] bg-[#5E1914]/35 px-3.5 py-2.5 text-[#E8E2D5]"
-              >
-                <AlertCircle size={16} className="shrink-0 text-[#C9A49A]" />
-                <span className="text-xs leading-relaxed">{error}</span>
-              </div>
-            )}
+        {error && (
+          <div
+            role="alert"
+            className="mb-5 border-l-2 border-[#8B3A32] bg-[#5E1914]/25 px-3.5 py-2.5 text-xs leading-relaxed text-[#F2DCD8]"
+          >
+            {error}
+          </div>
+        )}
 
-            <form onSubmit={handleSubmit} className="space-y-5">
-              <div className="space-y-2">
-                <label
-                  htmlFor="login-email"
-                  className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.18em] text-[#9E9689]"
-                >
-                  <Mail size={13} className="text-[#8A6D3B]" />
-                  <span>Email</span>
-                </label>
-                <input
-                  id="login-email"
-                  type="email"
-                  autoComplete="email"
-                  spellCheck={false}
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  className="w-full rounded-sm border border-[#C5A059]/25 bg-[#1C1917] px-3.5 py-2.5 text-sm text-[#E8E2D5] placeholder:text-[#9E9689]/50 transition-colors duration-300 focus-visible:outline-none focus-visible:border-[#C5A059] focus-visible:ring-1 focus-visible:ring-[#C5A059]/60"
-                  placeholder="you@example.com"
-                  required
-                />
-              </div>
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div className="space-y-1.5">
+            <label
+              htmlFor="login-email"
+              className="block text-xs font-medium text-[#CFC7BA]"
+            >
+              Email
+            </label>
+            <input
+              id="login-email"
+              type="email"
+              autoComplete="email"
+              spellCheck={false}
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              className="h-11 w-full rounded-sm border border-white/[0.14] bg-[#111015] px-3.5 text-sm text-[#F5F0E6] placeholder:text-[#6E675F] transition-colors focus:outline-none focus:border-[#C5A059]"
+              placeholder="you@example.com"
+              required
+            />
+          </div>
 
-              <div className="space-y-2">
-                <label
-                  htmlFor="login-password"
-                  className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.18em] text-[#9E9689]"
-                >
-                  <Key size={13} className="text-[#8A6D3B]" />
-                  <span>Password</span>
-                </label>
-                <input
-                  id="login-password"
-                  type="password"
-                  autoComplete="current-password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  className="w-full rounded-sm border border-[#C5A059]/25 bg-[#1C1917] px-3.5 py-2.5 text-sm text-[#E8E2D5] placeholder:text-[#9E9689]/50 transition-colors duration-300 focus-visible:outline-none focus-visible:border-[#C5A059] focus-visible:ring-1 focus-visible:ring-[#C5A059]/60"
-                  placeholder="Enter your password"
-                  required
-                />
-              </div>
-
+          <div className="space-y-1.5">
+            <label
+              htmlFor="login-password"
+              className="block text-xs font-medium text-[#CFC7BA]"
+            >
+              Password
+            </label>
+            <div className="relative">
+              <input
+                id="login-password"
+                type={showPassword ? "text" : "password"}
+                autoComplete="current-password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className="h-11 w-full rounded-sm border border-white/[0.14] bg-[#111015] pl-3.5 pr-16 text-sm text-[#F5F0E6] placeholder:text-[#6E675F] transition-colors focus:outline-none focus:border-[#C5A059]"
+                placeholder="Enter your password"
+                required
+              />
               <button
-                type="submit"
-                disabled={isLoading}
-                className="w-full mt-2 py-3 px-4 rounded-sm bg-[#C5A059] hover:bg-[#D2B06B] text-[#0B0A0E] font-display text-xs font-semibold uppercase tracking-[0.2em] transition-colors duration-300 ease-ritual active:scale-[0.99] disabled:opacity-60 flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E8E2D5] focus-visible:ring-offset-2 focus-visible:ring-offset-[#141218]"
+                type="button"
+                onClick={() => setShowPassword((prev) => !prev)}
+                aria-pressed={showPassword}
+                className="absolute right-2 top-1/2 -translate-y-1/2 rounded-sm px-2 py-1 text-xs font-medium text-[#9E9689] hover:text-[#DFC285] transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#C5A059]"
               >
-                {isLoading ? (
-                  <Loader2 className="animate-spin" size={16} />
-                ) : (
-                  <span>Sign In</span>
-                )}
+                {showPassword ? "Hide" : "Show"}
               </button>
-            </form>
-
-            <div className="mt-7 pt-5 border-t border-[#C5A059]/20 text-center">
-              <p className="text-xs text-[#9E9689]">
-                New to Torooto?{" "}
-                <Link
-                  to="/register"
-                  className="text-[#C5A059] hover:text-[#E8E2D5] underline underline-offset-4 decoration-[#C5A059]/40 transition-colors rounded-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#C5A059]"
-                >
-                  Create an account
-                </Link>
-              </p>
             </div>
           </div>
-        </Motion.div>
+
+          <button
+            type="submit"
+            disabled={isLoading}
+            className="h-11 w-full mt-2 px-4 rounded-sm bg-[#C5A059] hover:bg-[#D2B06B] text-[#0B0A0E] text-sm font-semibold transition-colors active:scale-[0.99] disabled:opacity-60 flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E8E2D5]"
+          >
+            {isLoading ? (
+              <Loader2 className="animate-spin" size={16} />
+            ) : (
+              <span>Sign in</span>
+            )}
+          </button>
+        </form>
+
+        <div className="mt-7 pt-5 border-t border-white/[0.08]">
+          <p className="text-xs text-[#9E9689]">
+            New to Torooto?{" "}
+            <Link
+              to="/register"
+              className="font-medium text-[#DFC285] hover:text-[#F7F3EB] transition-colors rounded focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#C5A059]"
+            >
+              Create an account
+            </Link>
+          </p>
+        </div>
       </div>
     </PageLayout>
   );

@@ -28,7 +28,7 @@ export default function EngravedAvatar({
         width={size}
         height={size}
         decoding="async"
-        className={`object-cover border border-[#C5A059]/35 bg-[#1C1917] ${className}`}
+        className={`object-cover border border-[#C5A059]/35 bg-[#18151D] ${className}`}
       />
     );
   }
@@ -36,7 +36,7 @@ export default function EngravedAvatar({
   return (
     <span
       aria-hidden="true"
-      className={`inline-flex items-center justify-center bg-[#1C1917] border border-[#C5A059]/45 text-[#E8E2D5] font-display tracking-widest select-none shadow-[inset_0_0_0_2px_rgba(197,160,89,0.14)] ${textClassName} ${className}`}
+      className={`inline-flex items-center justify-center bg-[#18151D] border border-[#C5A059]/40 text-[#E8E2D5] font-display tracking-widest select-none shadow-[inset_0_0_0_2px_rgba(197,160,89,0.12)] ${textClassName} ${className}`}
       style={{ width: size, height: size }}
     >
       {monogram}

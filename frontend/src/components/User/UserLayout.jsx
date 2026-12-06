@@ -9,7 +9,7 @@ export default function PageLayout({ children, currentPath }) {
       <CelestialCanvas />
       <FilmGrainOverlay />
       <UserNavbar currentPath={currentPath} />
-      <main className="relative z-20 mx-auto flex min-h-[100dvh] w-full max-w-7xl flex-col items-center justify-center px-4 pt-20 pb-12 sm:px-6 md:px-8">
+      <main className="relative z-10 mx-auto flex min-h-[100dvh] w-full max-w-7xl flex-col items-center justify-center px-4 pt-20 pb-12 sm:px-6 md:px-8">
         {children}
       </main>
     </div>

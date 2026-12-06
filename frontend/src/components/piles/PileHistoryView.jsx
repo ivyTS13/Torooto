@@ -1,14 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import {
-  Eye,
-  Trash2,
-  Loader2,
-  AlertCircle,
-  Clock,
-  ChevronLeft,
-  ChevronRight,
-} from "lucide-react";
+import { Loader2, ChevronLeft, ChevronRight } from "lucide-react";
 import { motion as Motion, AnimatePresence } from "framer-motion";
 import usePileHistoryStore from "../../stores/usePileHistoryStore";
 
@@ -84,144 +76,134 @@ export default function PileHistoryView({
   };
 
   return (
-    <div className="p-4 md:p-8 max-w-6xl mx-auto text-[#E8E2D5] w-full">
-      <header className="mb-8 md:mb-10 pb-6 border-b border-[#C5A059]/20">
-        <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-[#C5A059] mb-2">
-          Folio Ledger
-        </p>
-        <h1 className="font-display text-3xl md:text-4xl tracking-[0.08em] text-[#E8E2D5]">
+    <div className="p-4 md:p-8 max-w-6xl mx-auto font-sans text-[#EDE7DC] w-full space-y-6">
+      <header className="pb-5 border-b border-white/[0.08]">
+        <h1 className="font-display text-2xl sm:text-3xl tracking-[0.06em] uppercase text-[#F7F3EB]">
           {title}
         </h1>
-        <p className="font-serif italic text-base text-[#9E9689] mt-1.5">
-          {subtitle}
-        </p>
+        <p className="text-sm text-[#9E9689] mt-1">{subtitle}</p>
       </header>
 
-      <div className="folio-plate relative rounded-sm overflow-hidden">
+      <div className="relative rounded-sm border border-white/[0.08] bg-[#131217] overflow-hidden">
         {isLoading && piles && piles.length > 0 && (
-          <div className="absolute inset-0 z-10 flex items-center justify-center bg-[#0B0A0E]/70">
-            <Loader2 className="animate-spin text-[#C5A059]" size={32} strokeWidth={1.5} />
+          <div className="absolute inset-0 z-10 flex items-center justify-center bg-black/60">
+            <Loader2
+              className="animate-spin text-[#C5A059]"
+              size={26}
+              strokeWidth={1.7}
+            />
           </div>
         )}
 
         {isLoading && (!piles || piles.length === 0) ? (
-          <div className="py-24 flex flex-col items-center justify-center gap-4">
-            <Loader2 className="animate-spin text-[#C5A059]" size={32} strokeWidth={1.5} />
-            <p className="font-mono text-xs uppercase tracking-[0.22em] text-[#9E9689]">
-              Loading readings…
-            </p>
+          <div className="py-20 flex flex-col items-center justify-center gap-3">
+            <Loader2
+              className="animate-spin text-[#C5A059]"
+              size={26}
+              strokeWidth={1.7}
+            />
+            <p className="text-xs text-[#9E9689]">Loading readings…</p>
           </div>
         ) : error ? (
-          <div className="py-20 px-6 flex flex-col items-center justify-center text-center">
-            <AlertCircle size={28} className="mb-3 text-[#C9A49A]" />
-            <p className="font-serif text-base text-[#E8E2D5]">{error}</p>
+          <div className="py-16 px-6 flex flex-col items-center justify-center text-center">
+            <p className="text-sm text-[#F2DCD8]">{error}</p>
             <button
               type="button"
               onClick={() => fetchPiles(currentPage, ITEMS_PER_PAGE)}
-              className="mt-5 px-5 py-2 rounded-sm border border-[#C5A059]/40 bg-[#1C1917] font-mono text-xs uppercase tracking-[0.16em] text-[#E8E2D5] hover:border-[#C5A059] hover:text-[#C5A059] transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#C5A059]"
+              className="mt-4 px-4 py-2 rounded-sm border border-white/[0.12] bg-[#1A1821] text-xs font-medium text-[#F5F0E6] hover:border-[#C5A059] transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#C5A059]"
             >
               Retry
             </button>
           </div>
         ) : !piles || piles.length === 0 ? (
-          <div className="py-20 px-6 text-center font-serif italic text-base text-[#9E9689]">
-            No readings have been recorded yet. Draw and save a spread to build your archive.
+          <div className="py-16 px-6 text-center text-sm text-[#9E9689]">
+            No readings recorded yet. Draw and save a spread in the Reading Room to build your history.
           </div>
         ) : (
           <>
             {/* Mobile Compact List */}
-            <div className="block md:hidden divide-y divide-[#C5A059]/15">
+            <div className="block md:hidden divide-y divide-white/[0.07]">
               {piles.map((pile) => (
                 <div key={pile.pile_id} className="p-4 space-y-3">
                   <div className="flex items-start justify-between gap-3">
                     <div>
-                      <div className="font-mono text-xs text-[#C5A059] tabular-nums">
+                      <div className="font-mono text-xs text-[#DFC285] tabular-nums">
                         #{pile.pile_id.split("-")[0]}
                       </div>
-                      <div className="flex items-center gap-1.5 font-mono text-xs text-[#9E9689] mt-1 tabular-nums">
-                        <Clock size={12} className="text-[#8A6D3B]" />
-                        <span>{formatDate(pile.drawn_at)}</span>
-                      </div>
+                      <p className="font-mono text-xs text-[#9E9689] mt-1 tabular-nums">
+                        {formatDate(pile.drawn_at)}
+                      </p>
                     </div>
-                    <span className="px-2.5 py-0.5 rounded-sm border border-[#C5A059]/30 bg-[#1C1917] font-mono text-[10px] uppercase tracking-[0.14em] text-[#E8E2D5] tabular-nums">
-                      {pile.pile_contents?.length || 0} Card
+                    <span className="font-mono text-xs text-[#CFC7BA] tabular-nums">
+                      {pile.pile_contents?.length || 0} card
                       {pile.pile_contents?.length !== 1 ? "s" : ""}
                     </span>
                   </div>
-                  <div className="flex justify-end gap-2 pt-2 border-t border-[#C5A059]/10">
+                  <div className="flex justify-end gap-3 pt-2 border-t border-white/[0.06]">
                     <button
                       type="button"
                       onClick={() => handleViewPile(pile)}
-                      className="p-2 rounded-sm border border-transparent text-[#9E9689] hover:text-[#C5A059] hover:border-[#C5A059]/30 hover:bg-[#1C1917] transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#C5A059]"
-                      title="View Reading"
+                      className="text-xs font-medium text-[#DFC285] hover:text-[#F7F3EB] transition-colors rounded-sm px-2 py-1 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#C5A059]"
                       aria-label={`View reading ${pile.pile_id.split("-")[0]}`}
                     >
-                      <Eye size={17} />
+                      Open
                     </button>
                     <button
                       type="button"
                       onClick={() => triggerDeleteRequest(pile)}
-                      className="p-2 rounded-sm border border-transparent text-[#9E9689] hover:text-[#C9A49A] hover:border-[#8B3A32] hover:bg-[#5E1914]/35 transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#C5A059]"
-                      title="Delete Reading"
+                      className="text-xs font-medium text-[#E4B8B0] hover:text-[#F7F3EB] transition-colors rounded-sm px-2 py-1 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#C5A059]"
                       aria-label={`Delete reading ${pile.pile_id.split("-")[0]}`}
                     >
-                      <Trash2 size={17} />
+                      Delete
                     </button>
                   </div>
                 </div>
               ))}
             </div>
 
-            {/* Desktop Ledger Table */}
+            {/* Desktop Table */}
             <table className="hidden md:table w-full text-left border-collapse">
-              <thead className="bg-[#1C1917]/65 text-[#9E9689] font-mono text-[11px] uppercase tracking-[0.18em] border-b border-[#C5A059]/20">
+              <thead className="border-b border-white/[0.08] bg-[#17161D] text-xs font-medium text-[#9E9689]">
                 <tr>
-                  <th className="px-6 py-4 font-medium">Reading ID</th>
-                  <th className="px-6 py-4 font-medium">Recorded At</th>
-                  <th className="px-6 py-4 font-medium">Spread Size</th>
-                  <th className="px-6 py-4 font-medium text-right">Actions</th>
+                  <th className="px-6 py-3.5">Reading ID</th>
+                  <th className="px-6 py-3.5">Recorded At</th>
+                  <th className="px-6 py-3.5">Spread Size</th>
+                  <th className="px-6 py-3.5 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#C5A059]/15">
+              <tbody className="divide-y divide-white/[0.06] text-sm">
                 {piles.map((pile) => (
                   <tr
                     key={pile.pile_id}
-                    className="hover:bg-[#1C1917]/55 transition-colors"
+                    className="hover:bg-white/[0.025] transition-colors"
                   >
-                    <td className="px-6 py-4 font-mono text-xs text-[#C5A059] tabular-nums">
+                    <td className="px-6 py-3.5 font-mono text-xs text-[#DFC285] tabular-nums">
                       #{pile.pile_id.split("-")[0]}
                     </td>
-                    <td className="px-6 py-4">
-                      <div className="flex items-center gap-2 font-mono text-xs text-[#E8E2D5]/90 tabular-nums">
-                        <Clock size={13} className="text-[#8A6D3B]" />
-                        <span>{formatDate(pile.drawn_at)}</span>
-                      </div>
+                    <td className="px-6 py-3.5 font-mono text-xs text-[#CFC7BA] tabular-nums">
+                      {formatDate(pile.drawn_at)}
                     </td>
-                    <td className="px-6 py-4">
-                      <span className="px-2.5 py-1 rounded-sm border border-[#C5A059]/25 bg-[#1C1917] font-mono text-[10px] uppercase tracking-[0.14em] text-[#E8E2D5] tabular-nums">
-                        {pile.pile_contents?.length || 0} Card
-                        {pile.pile_contents?.length !== 1 ? "s" : ""}
-                      </span>
+                    <td className="px-6 py-3.5 font-mono text-xs text-[#CFC7BA] tabular-nums">
+                      {pile.pile_contents?.length || 0} card
+                      {pile.pile_contents?.length !== 1 ? "s" : ""}
                     </td>
-                    <td className="px-6 py-4 text-right">
-                      <div className="flex justify-end gap-2">
+                    <td className="px-6 py-3.5 text-right">
+                      <div className="flex justify-end gap-4">
                         <button
                           type="button"
                           onClick={() => handleViewPile(pile)}
-                          className="p-2 rounded-sm border border-transparent text-[#9E9689] hover:text-[#C5A059] hover:border-[#C5A059]/30 hover:bg-[#1C1917] transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#C5A059]"
-                          title="View Reading"
+                          className="text-xs font-medium text-[#DFC285] hover:text-[#F7F3EB] transition-colors rounded-sm px-1.5 py-1 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#C5A059]"
                           aria-label={`View reading ${pile.pile_id.split("-")[0]}`}
                         >
-                          <Eye size={17} />
+                          Open
                         </button>
                         <button
                           type="button"
                           onClick={() => triggerDeleteRequest(pile)}
-                          className="p-2 rounded-sm border border-transparent text-[#9E9689] hover:text-[#C9A49A] hover:border-[#8B3A32] hover:bg-[#5E1914]/35 transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#C5A059]"
-                          title="Delete Reading"
+                          className="text-xs font-medium text-[#9E9689] hover:text-[#E4B8B0] transition-colors rounded-sm px-1.5 py-1 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#C5A059]"
                           aria-label={`Delete reading ${pile.pile_id.split("-")[0]}`}
                         >
-                          <Trash2 size={17} />
+                          Delete
                         </button>
                       </div>
                     </td>
@@ -231,28 +213,28 @@ export default function PileHistoryView({
             </table>
 
             {totalPages > 1 && (
-              <div className="flex items-center justify-between px-4 md:px-6 py-4 border-t border-[#C5A059]/20 bg-[#1C1917]/40">
+              <div className="flex items-center justify-between px-4 md:px-6 py-3.5 border-t border-white/[0.08] bg-[#17161D]">
                 <span className="font-mono text-xs text-[#9E9689] tabular-nums">
                   Page {currentPage} of {totalPages}
                 </span>
-                <div className="flex gap-2">
+                <div className="flex gap-1.5">
                   <button
                     type="button"
                     aria-label="Previous page"
                     onClick={goPrevious}
                     disabled={currentPage === 1 || isLoading}
-                    className="p-2 rounded-sm border border-[#C5A059]/25 bg-[#141218] text-[#9E9689] hover:text-[#C5A059] hover:border-[#C5A059]/60 disabled:opacity-35 disabled:cursor-not-allowed transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#C5A059]"
+                    className="p-2 rounded-sm border border-white/[0.1] bg-[#131217] text-[#9E9689] hover:text-[#F5F0E6] hover:border-[#C5A059]/60 disabled:opacity-35 disabled:cursor-not-allowed transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#C5A059]"
                   >
-                    <ChevronLeft size={16} />
+                    <ChevronLeft size={15} />
                   </button>
                   <button
                     type="button"
                     aria-label="Next page"
                     onClick={goNext}
                     disabled={currentPage === totalPages || isLoading}
-                    className="p-2 rounded-sm border border-[#C5A059]/25 bg-[#141218] text-[#9E9689] hover:text-[#C5A059] hover:border-[#C5A059]/60 disabled:opacity-35 disabled:cursor-not-allowed transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#C5A059]"
+                    className="p-2 rounded-sm border border-white/[0.1] bg-[#131217] text-[#9E9689] hover:text-[#F5F0E6] hover:border-[#C5A059]/60 disabled:opacity-35 disabled:cursor-not-allowed transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#C5A059]"
                   >
-                    <ChevronRight size={16} />
+                    <ChevronRight size={15} />
                   </button>
                 </div>
               </div>
@@ -264,49 +246,49 @@ export default function PileHistoryView({
       <AnimatePresence>
         {isDeleteModalOpen && (
           <div
-            className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-[#0B0A0E]/85 overscroll-contain"
+            className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/75 overscroll-contain"
             onClick={() => !isSubmitting && setIsDeleteModalOpen(false)}
           >
             <Motion.div
               role="dialog"
               aria-modal="true"
               aria-labelledby="delete-reading-title"
-              initial={{ opacity: 0, scale: 0.96, y: 8 }}
+              initial={{ opacity: 0, scale: 0.97, y: 6 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.96, y: 8 }}
-              transition={{ duration: 0.35, ease: RITUAL_EASE }}
+              exit={{ opacity: 0, scale: 0.97, y: 6 }}
+              transition={{ duration: 0.2, ease: RITUAL_EASE }}
               style={{ overscrollBehavior: "contain" }}
               onClick={(e) => e.stopPropagation()}
-              className="folio-plate folio-inset w-full max-w-sm rounded-sm border-[#8B3A32] p-7 text-center"
+              className="w-full max-w-sm rounded-sm border border-[#C5A059]/25 bg-[#131218] p-6 space-y-4 shadow-2xl"
             >
-              <div className="mx-auto mb-5 flex h-12 w-12 items-center justify-center rounded-sm border border-[#8B3A32] bg-[#5E1914]/35">
-                <Trash2 size={20} className="text-[#C9A49A]" />
-              </div>
-              <h2
-                id="delete-reading-title"
-                className="font-display text-xl tracking-[0.08em] uppercase text-[#E8E2D5] mb-2"
-              >
-                Delete Reading?
-              </h2>
-              <p className="font-serif text-sm text-[#9E9689] mb-7 leading-relaxed">
-                This reading record will be permanently removed from your saved history.
-              </p>
-              <div className="flex flex-col gap-2.5">
-                <button
-                  type="button"
-                  onClick={confirmDelete}
-                  disabled={isSubmitting}
-                  className="w-full py-2.5 rounded-sm border border-[#8B3A32] bg-[#5E1914] hover:bg-[#74211B] font-display text-xs uppercase tracking-[0.18em] text-[#E8E2D5] transition-colors disabled:opacity-50 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#C5A059]"
+              <div>
+                <h2
+                  id="delete-reading-title"
+                  className="text-base font-semibold text-[#F7F3EB]"
                 >
-                  {isSubmitting ? "Removing…" : "Delete Reading"}
-                </button>
+                  Delete reading?
+                </h2>
+                <p className="text-xs text-[#9E9689] mt-0.5">
+                  This reading record will be permanently removed from your saved history.
+                </p>
+              </div>
+
+              <div className="flex items-center justify-end gap-2 pt-2">
                 <button
                   type="button"
                   onClick={() => setIsDeleteModalOpen(false)}
                   disabled={isSubmitting}
-                  className="w-full py-2.5 rounded-sm border border-[#C5A059]/25 bg-[#1C1917] text-[#9E9689] hover:text-[#E8E2D5] hover:border-[#C5A059]/50 font-display text-xs uppercase tracking-[0.18em] transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#C5A059]"
+                  className="rounded-sm border border-white/[0.12] bg-[#1A1821] px-4 py-2 text-xs font-medium text-[#CFC7BA] hover:text-[#F5F0E6] transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#C5A059]"
                 >
                   Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={confirmDelete}
+                  disabled={isSubmitting}
+                  className="rounded-sm border border-[#8B3A32] bg-[#5E1914] hover:bg-[#74211B] px-4 py-2 text-xs font-medium text-[#F5F0E6] transition-colors disabled:opacity-50 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#C5A059]"
+                >
+                  {isSubmitting ? "Removing…" : "Delete Reading"}
                 </button>
               </div>
             </Motion.div>

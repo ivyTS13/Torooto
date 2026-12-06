@@ -11,5 +11,6 @@ public interface ICardRepository
     Task<Card?> SoftDeleteCardAsync(Guid cardId, CancellationToken ct = default);
     Task<IEnumerable<Card>> GetAllTarotCardsAsync(CancellationToken ct = default);
     Task<IEnumerable<Card>> GetCardsByDeckIdAsync(Guid deckId, CancellationToken ct = default);
+    Task<List<Card>> GetCardsByIdsAsync(IReadOnlyCollection<Guid> cardIds, CancellationToken ct = default);
     Task<bool> AllCardsExistAsync(IReadOnlyCollection<Guid> cardIds, CancellationToken ct = default);
 }

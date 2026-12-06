@@ -197,5 +197,28 @@
 
 ---
 
+### Phase 5: .NET 10 RAG System, PDF Knowledge Base & Quota Guardrails
+`[/clean-architecture + /csharp-pro + /frontend-developer + /frontend-design]`
+
+- [x] **MS1: Schema, Domain Entities, Policy Engine & Admin Rules Panel:**
+  - Add `Pgvector.EntityFrameworkCore` (`0.3.0`) and `PdfPig` (`0.1.16`) to `TorootoAPI.Infrastucture.csproj` and register `.UseVector()` in `ServiceContainer.cs`.
+  - Add Domain enums (`RagEnums.cs`) & entities (`KnowledgeDocument`, `KnowledgeChunk`, `RagPolicySetting`, `RagUsageLog`) with zero NuGet references (`CleanArchitectureTests` verified).
+  - Add EF Core Fluent configurations + conditional PostgreSQL `halfvec(768)` HNSW / generated `tsvector` GIN mappings in `TorootoDBContext` (while preserving `InMemoryDatabase` integration tests) + `dotNetBackend/sql/001_rag_milestone1_schema.sql`.
+  - Implement `RagPolicyDto`, `UpdateRagPolicyRequestDtoValidator`, `IRagPolicyService` (`RagPolicyService` with Redis cache + invalidation), and `AdminRagController` (`GET / PUT /admin/rag/settings`).
+  - Implement frontend `ragAdminStore.js`, `RagSettings.jsx` (under `/admin/rag/settings`), and `SidebarTorooto.jsx` navigation entry matching Tactile Esoteric tokens.
+  - Add unit, architecture, integration, and Vitest tests for policy bounds, auth roles (`401`/`403`/`200`), and UI rendering.
+- [x] **MS2: Resilient PDF Ingestion & Contextual Chunking Pipeline:**
+  - Implement `PdfPigTextExtractor`, scanned-PDF detection, SHA-256 dedup, overlapping ~400-token chunking, `GeminiEmbeddingClient` (768-dim), and background `KnowledgeIngestionWorker` with crash recovery.
+  - Add Admin PDF Knowledge Library UI (`UserGuidance` & `TarotInterpretation` uploads, live indexing status, chunk inspector, deletion).
+- [x] **MS3: Hybrid Retrieval (Vector + tsvector RRF), Atomic Quota Guard & SSE Streaming:**
+  - Implement PostgreSQL Hybrid RRF retrieval (`halfvec(768)` cosine + `tsvector` keyword).
+  - Implement atomic Redis Lua quota reservation (cooldown, daily user limit, global limit, refund on 5xx) + `ResilientLlmRouter` (`Gemini` -> `Groq` failover) + `.NET 10 TypedResults.ServerSentEvents` endpoints + retrieval-only degraded fallback.
+- [x] **MS4: Frontend Consult the Archive & Guidance Drawers:**
+  - Stream readings live inside `PileReadingModal.jsx` and saved pile view with citations, remaining quota counter, and Retrieval Trace inspector.
+- [ ] **MS5: Evaluation Harness, Health Diagnostics & Observability:**
+  - Add `/health/ready`, automated golden RAG eval suite, and benchmark docs in `README.md`.
+
+---
+
 ## Step 4 Gate
 > **Execution Paused:** `rules.md` and `plan.md` are ready for review. Reply to approve **Phase 1** before any `.cs`, `.js`, `.jsx`, or `.css` files are modified.

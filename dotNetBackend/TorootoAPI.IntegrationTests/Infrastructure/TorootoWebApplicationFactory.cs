@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Net.Http.Headers;
+using System.Runtime.CompilerServices;
 using System.Text.Json;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -80,12 +81,96 @@ public sealed class FakeImageStorageService : IImageStorageService
     }
 }
 
+public sealed class FakeEmbeddingClient : IEmbeddingClient
+{
+    public Task<IReadOnlyList<float[]>> EmbedBatchAsync(
+        IReadOnlyList<string> texts,
+        string taskType = "RETRIEVAL_DOCUMENT",
+        CancellationToken ct = default)
+    {
+        ct.ThrowIfCancellationRequested();
+        IReadOnlyList<float[]> vectors = texts
+            .Select(_ =>
+            {
+                var v = new float[768];
+                v[0] = 1.0f;
+                return v;
+            })
+            .ToList();
+        return Task.FromResult(vectors);
+    }
+}
+
+public sealed class FakeLlmStreamingRouter : ILlmStreamingRouter
+{
+    public bool ForceFail { get; set; }
+    public string LastSystemPrompt { get; private set; } = string.Empty;
+    public string LastUserPrompt { get; private set; } = string.Empty;
+    public int CallCount { get; private set; }
+    public IReadOnlyList<string> TokensToStream { get; set; } =
+    [
+        "The Fool announces ",
+        "a grounded beginning."
+    ];
+
+    public void Reset()
+    {
+        ForceFail = false;
+        LastSystemPrompt = string.Empty;
+        LastUserPrompt = string.Empty;
+        CallCount = 0;
+    }
+
+    public Task<LlmStreamAttempt> OpenStreamAsync(
+        LlmGenerationRequest request,
+        RagPolicySetting policy,
+        CancellationToken ct = default)
+    {
+        ct.ThrowIfCancellationRequested();
+        LastSystemPrompt = request.SystemPrompt;
+        LastUserPrompt = request.UserPrompt;
+        CallCount++;
+
+        if (ForceFail)
+        {
+            return Task.FromResult(new LlmStreamAttempt(
+                false,
+                "None",
+                EmptyAsync(),
+                "Simulated upstream outage."));
+        }
+
+        return Task.FromResult(new LlmStreamAttempt(
+            true,
+            policy.PrimaryProvider.ToString(),
+            StreamTokensAsync(ct),
+            null));
+    }
+
+    private async IAsyncEnumerable<string> StreamTokensAsync([EnumeratorCancellation] CancellationToken ct = default)
+    {
+        foreach (var token in TokensToStream)
+        {
+            ct.ThrowIfCancellationRequested();
+            await Task.Yield();
+            yield return token;
+        }
+    }
+
+    private static async IAsyncEnumerable<string> EmptyAsync()
+    {
+        await Task.CompletedTask;
+        yield break;
+    }
+}
+
 public sealed class TorootoWebApplicationFactory : WebApplicationFactory<Program>
 {
     private readonly string _databaseName = $"TorootoTestDb_{Guid.NewGuid():N}";
 
     public RecordingCacheService TestCache { get; } = new();
     public FakeImageStorageService TestImageStorage { get; } = new();
+    public FakeLlmStreamingRouter TestLlmRouter { get; } = new();
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
@@ -123,6 +208,12 @@ public sealed class TorootoWebApplicationFactory : WebApplicationFactory<Program
 
             services.RemoveAll<IImageStorageService>();
             services.AddSingleton<IImageStorageService>(TestImageStorage);
+
+            services.RemoveAll<IEmbeddingClient>();
+            services.AddSingleton<IEmbeddingClient, FakeEmbeddingClient>();
+
+            services.RemoveAll<ILlmStreamingRouter>();
+            services.AddSingleton<ILlmStreamingRouter>(TestLlmRouter);
         });
     }
 

@@ -14,6 +14,17 @@ public sealed class CardRepository(TorootoDBContext context) : ICardRepository
             .FirstOrDefaultAsync(c => c.CardId == cardId, ct);
     }
 
+    public async Task<List<Card>> GetCardsByIdsAsync(IReadOnlyCollection<Guid> cardIds, CancellationToken ct = default)
+    {
+        if (cardIds.Count == 0)
+            return [];
+
+        return await context.Cards
+            .AsNoTracking()
+            .Where(c => cardIds.Contains(c.CardId))
+            .ToListAsync(ct);
+    }
+
     public async Task<Card> CreateCardAsync(Card card, CancellationToken ct = default)
     {
         context.Cards.Add(card);

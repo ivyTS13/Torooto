@@ -1,7 +1,15 @@
 import React from "react";
 import { motion as Motion, AnimatePresence } from "framer-motion";
 import { Link, useLocation } from "react-router-dom";
-import { Compass, Library, Layers, BookOpen } from "lucide-react";
+import {
+  Compass,
+  Library,
+  Layers,
+  BookOpen,
+  SlidersHorizontal,
+  FileText,
+  ShieldAlert,
+} from "lucide-react";
 import useAuthStore from "../stores/authStore";
 
 const Sidebar = ({ isOpen, onClose }) => {
@@ -15,6 +23,9 @@ const Sidebar = ({ isOpen, onClose }) => {
   ];
   const adminLinks = [
     { name: "Deck Registry", icon: Layers, path: "/admin/decks" },
+    { name: "PDF Knowledge", icon: FileText, path: "/admin/rag/documents" },
+    { name: "AI & RAG Rules", icon: SlidersHorizontal, path: "/admin/rag/settings" },
+    { name: "Usage & Security", icon: ShieldAlert, path: "/admin/rag/reports" },
   ];
   const navLinks = user
     ? [...userLinks, ...(user.is_superuser ? adminLinks : [])]
@@ -39,22 +50,22 @@ const Sidebar = ({ isOpen, onClose }) => {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.25 }}
+            transition={{ duration: 0.2 }}
             onClick={onClose}
-            className="fixed inset-0 z-30 bg-[#0B0A0E]/75 overscroll-contain lg:hidden"
+            className="fixed inset-0 top-16 z-40 bg-black/75 backdrop-blur-[2px] overscroll-contain lg:hidden"
           />
         )}
       </AnimatePresence>
 
       <aside
         aria-label="Sidebar navigation"
-        className={`fixed left-0 top-16 h-[calc(100dvh-4rem)] bg-[#141218] border-r border-[#C5A059]/20 shadow-[20px_0_40px_-15px_rgba(11,10,14,0.9)] z-40 overflow-hidden
+        className={`fixed left-0 top-16 h-[calc(100dvh-4rem)] bg-[#111015] border-r border-[#C5A059]/20 z-50 max-lg:overflow-y-auto lg:overflow-visible font-sans
           transition-[transform,visibility] duration-300 ease-ritual ${mobileClasses}
-          lg:translate-x-0 lg:visible ${isOpen ? "w-64" : "w-64 lg:w-20"}`}
+          lg:translate-x-0 lg:visible ${isOpen ? "w-60" : "w-60 lg:w-[72px]"}`}
       >
-        <div className="flex flex-col h-full py-6">
-          <nav className="flex-1">
-            <ul className="space-y-2 px-3">
+        <div className="flex flex-col h-full py-4">
+          <nav className="flex-1 px-2.5">
+            <ul className="space-y-1">
               {navLinks.map((link) => {
                 const isActive =
                   location.pathname === link.path ||
@@ -66,27 +77,29 @@ const Sidebar = ({ isOpen, onClose }) => {
                     <Link
                       to={link.path}
                       onClick={handleLinkClick}
-                      className={`flex items-center rounded-sm transition-colors duration-300 group relative focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#C5A059] ${
-                        isOpen ? "px-3.5 py-3 gap-3.5" : "justify-center py-3"
+                      className={`flex items-center rounded-sm border-l-2 transition-colors group relative focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#C5A059] ${
+                        isOpen ? "px-3 py-2.5 gap-3" : "justify-center py-2.5"
                       } ${
                         isActive
-                          ? "bg-[#1C1917] text-[#C5A059] border-l-2 border-[#C5A059]"
-                          : "text-[#9E9689] hover:text-[#E8E2D5] hover:bg-[#1C1917]/60 border-l-2 border-transparent"
+                          ? "border-[#C5A059] bg-white/[0.04] text-[#DFC285] font-medium"
+                          : "border-transparent text-[#9E9689] hover:text-[#F5F0E6] hover:bg-white/[0.03]"
                       }`}
                     >
                       <LinkIcon
-                        className={`flex-shrink-0 transition-transform duration-300 ease-ritual group-hover:scale-105 ${
-                          isActive ? "text-[#C5A059]" : "text-[#8A6D3B]"
+                        className={`shrink-0 transition-colors ${
+                          isActive
+                            ? "text-[#C5A059]"
+                            : "text-[#8E867B] group-hover:text-[#EDE7DC]"
                         }`}
-                        size={19}
+                        size={18}
                       />
                       {isOpen && (
-                        <span className="font-display text-xs uppercase tracking-[0.16em] whitespace-nowrap">
+                        <span className="text-sm whitespace-nowrap truncate">
                           {link.name}
                         </span>
                       )}
                       {!isOpen && (
-                        <span className="pointer-events-none absolute left-full ml-4 px-3 py-1.5 bg-[#141218] border border-[#C5A059]/30 text-[#E8E2D5] font-mono text-[10px] uppercase tracking-[0.18em] rounded-sm shadow-cast opacity-0 group-hover:opacity-100 transition-opacity duration-200 whitespace-nowrap z-50">
+                        <span className="pointer-events-none absolute left-full ml-3 px-2.5 py-1.5 bg-[#141218] border border-[#C5A059]/25 text-[#F5F0E6] text-xs font-medium rounded-sm shadow-xl opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap z-50">
                           {link.name}
                         </span>
                       )}
@@ -97,26 +110,20 @@ const Sidebar = ({ isOpen, onClose }) => {
             </ul>
           </nav>
 
-          <div
-            className={`mt-auto pt-5 border-t border-[#C5A059]/20 ${
-              isOpen ? "px-6" : "px-2"
-            }`}
-          >
-            <div
-              className={`flex items-center ${
-                isOpen ? "justify-between" : "justify-center"
+          <div className="mt-auto pt-3 border-t border-white/[0.08] px-4">
+            <Link
+              to="/"
+              className={`flex items-center gap-2.5 text-xs text-[#9E9689] hover:text-[#DFC285] transition-colors py-1.5 ${
+                isOpen ? "" : "justify-center"
               }`}
+              title="Open public Reading Room"
             >
               <span
                 aria-hidden="true"
-                className="h-2 w-2 rotate-45 border border-[#C5A059]/70 bg-[#5E1914]"
+                className="h-1.5 w-1.5 rotate-45 bg-[#C5A059] shrink-0"
               />
-              {isOpen && (
-                <span className="font-mono text-[10px] tracking-[0.24em] text-[#9E9689] uppercase">
-                  Folio Edition
-                </span>
-              )}
-            </div>
+              {isOpen && <span>Public Reading Room</span>}
+            </Link>
           </div>
         </div>
       </aside>

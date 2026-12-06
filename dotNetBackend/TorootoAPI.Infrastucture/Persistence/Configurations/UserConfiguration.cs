@@ -47,5 +47,14 @@ public sealed class UserConfiguration : IEntityTypeConfiguration<User>
         builder.Property(e => e.ImageUrl)
             .HasColumnName("image_url")
             .HasColumnType("character varying");
+
+        builder.Property(e => e.CustomDailyRagLimit)
+            .HasColumnName("custom_daily_rag_limit");
+
+        builder.Property(e => e.BanReason)
+            .HasColumnName("ban_reason");
+
+        builder.Property(e => e.BannedAt)
+            .HasColumnName("banned_at");
     }
 }

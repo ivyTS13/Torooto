@@ -76,17 +76,16 @@ const CardSlot = React.memo(function CardSlot({ index }) {
           <Motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            transition={{ duration: 0.6, ease: RITUAL_EASE }}
-            className="folio-plate folio-inset group absolute inset-0 rounded-[4px] overflow-hidden"
+            transition={{ duration: 0.4, ease: RITUAL_EASE }}
+            className="group absolute inset-0 rounded-[4px] border border-dashed border-[#C5A059]/25 bg-[#131117]/85 overflow-hidden"
           >
-            <RegistrationMarks />
             <div className="relative h-full flex flex-col items-center justify-center px-3 text-center">
-              <div className="flex h-9 w-9 items-center justify-center rounded-[2px] border border-[#C5A059]/30 bg-[#1C1917]">
-                <span className="font-display text-sm text-[#C5A059]">
+              <div className="flex h-9 w-9 items-center justify-center rounded-[2px] border border-[#C5A059]/30 bg-[#1B1822]">
+                <span className="font-display text-sm text-[#DFC285]">
                   {romanPosition}
                 </span>
               </div>
-              <p className="mt-3 font-mono text-[10px] uppercase tracking-[0.22em] text-[#9E9689] tabular-nums">
+              <p className="mt-2.5 font-mono text-[11px] text-[#9E9689] tabular-nums">
                 Slot {index + 1}
               </p>
             </div>
@@ -200,12 +199,12 @@ const CardSlot = React.memo(function CardSlot({ index }) {
                   )}
                 </span>
 
-                {/* Upright Engraved Nameplate */}
-                <span className="mt-1.5 flex items-center justify-between gap-1.5 border-t border-[#C5A059]/25 px-1 pt-1">
-                  <span className="font-display text-[10px] tracking-[0.16em] text-[#C5A059] shrink-0">
+                {/* Upright Nameplate */}
+                <span className="mt-1.5 flex items-center justify-between gap-1.5 border-t border-white/[0.1] px-1 pt-1">
+                  <span className="font-mono text-[10px] text-[#DFC285] shrink-0 tabular-nums">
                     {romanPosition}
                   </span>
-                  <span className="font-serif text-[12px] font-medium tracking-wide text-[#E8E2D5] truncate">
+                  <span className="font-sans text-xs font-medium text-[#F5F0E6] truncate">
                     {card.card_name}
                   </span>
                 </span>

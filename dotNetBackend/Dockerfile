@@ -1,5 +1,5 @@
 # Build stage
-FROM mcr.microsoft.com/dotnet/sdk:8.0 AS build
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src
 
 # Copy production project files only for a cached restore layer
@@ -18,7 +18,7 @@ COPY dotNetBackend/ ./dotNetBackend/
 RUN dotnet publish dotNetBackend/TorootoASP/TorootoASP.csproj -c Release --no-restore -o /app/out
 
 # Runtime stage
-FROM mcr.microsoft.com/dotnet/aspnet:8.0
+FROM mcr.microsoft.com/dotnet/aspnet:10.0
 WORKDIR /app
 COPY --from=build /app/out .
 

@@ -8,7 +8,9 @@ public enum ErrorType
     Conflict = 3,
     Unauthorized = 4,
     Forbidden = 5,
-    Failure = 6
+    Failure = 6,
+    RateLimited = 7,
+    ServiceUnavailable = 8
 }
 
 public sealed record DomainError(string Code, string Message, ErrorType Type)
@@ -32,6 +34,12 @@ public sealed record DomainError(string Code, string Message, ErrorType Type)
 
     public static DomainError Failure(string message, string code = "Server.Failure")
         => new(code, message, ErrorType.Failure);
+
+    public static DomainError RateLimited(string message, string code = "Rag.RateLimited")
+        => new(code, message, ErrorType.RateLimited);
+
+    public static DomainError ServiceUnavailable(string message, string code = "Rag.Unavailable")
+        => new(code, message, ErrorType.ServiceUnavailable);
 }
 
 public class Result

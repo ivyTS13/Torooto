@@ -6,6 +6,7 @@ using System.Reflection;
 using TorootoAPI.Application.Auth;
 using TorootoAPI.Application.DTOs.Decks;
 using TorootoAPI.Application.DTOs.Piles;
+using TorootoAPI.Application.DTOs.Rag;
 using TorootoAPI.Application.UseCases;
 using TorootoAPI.Application.Validators;
 
@@ -31,12 +32,19 @@ public static class ApplicationServiceContainer
         services.AddScoped<IValidator<CardUpdateDto>, CardUpdateDtoValidator>();
         services.AddScoped<IValidator<CreatePileRequestDto>, CreatePileRequestDtoValidator>();
         services.AddScoped<IValidator<SavePileRequestDto>, SavePileRequestDtoValidator>();
+        services.AddScoped<IValidator<UpdateRagPolicyRequestDto>, UpdateRagPolicyRequestDtoValidator>();
+        services.AddScoped<IValidator<InterpretSpreadRequestDto>, InterpretSpreadRequestDtoValidator>();
+        services.AddScoped<IValidator<GuideQuestionRequestDto>, GuideQuestionRequestDtoValidator>();
 
         // Use Case Services
         services.AddScoped<IAuthService, AuthService>();
         services.AddScoped<ICardService, CardService>();
         services.AddScoped<IDeckService, DeckService>();
         services.AddScoped<IPileService, PileService>();
+        services.AddScoped<IRagPolicyService, RagPolicyService>();
+        services.AddScoped<IKnowledgeManagementService, KnowledgeManagementService>();
+        services.AddScoped<IRagConsultationService, RagConsultationService>();
+        services.AddScoped<IAdminSecurityReportService, AdminSecurityReportService>();
 
         return services;
     }
