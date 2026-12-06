@@ -1,6 +1,7 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Npgsql;
 using StackExchange.Redis;
 using TorootoAPI.Application.Interfaces;
 using TorootoAPI.Infrastucture.Models;
@@ -13,9 +14,28 @@ public static class ServiceContainer
 {
     public static IServiceCollection AddInfrastructureService(this IServiceCollection services, IConfiguration config)
     {
+        var rawConnectionString = config.GetConnectionString("DefaultConnection");
+        var npgsqlConnectionString = rawConnectionString;
+        if (!string.IsNullOrWhiteSpace(rawConnectionString) &&
+            !rawConnectionString.Contains("GSS Encryption Mode", StringComparison.OrdinalIgnoreCase))
+        {
+            try
+            {
+                var csBuilder = new NpgsqlConnectionStringBuilder(rawConnectionString)
+                {
+                    GssEncryptionMode = GssEncryptionMode.Disable
+                };
+                npgsqlConnectionString = csBuilder.ConnectionString;
+            }
+            catch
+            {
+                npgsqlConnectionString = rawConnectionString;
+            }
+        }
+
         services.AddDbContext<TorootoDBContext>(option =>
             option.UseNpgsql(
-                config.GetConnectionString("DefaultConnection"),
+                npgsqlConnectionString,
                 npgsqlOptionsAction =>
                 {
                     npgsqlOptionsAction.EnableRetryOnFailure();
