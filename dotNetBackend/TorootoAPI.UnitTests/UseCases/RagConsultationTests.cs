@@ -707,8 +707,11 @@ public sealed class RagConsultationTests
         await CollectEventsAsync(spreadRes.Value);
 
         Assert.NotNull(capturedSpreadPrompt);
-        Assert.Contains("same language as <user_question>", capturedSpreadPrompt!.SystemPrompt);
+        Assert.Contains("strictly in that same language", capturedSpreadPrompt!.SystemPrompt);
+        Assert.Contains("If <user_question> is in English", capturedSpreadPrompt.SystemPrompt);
+        Assert.DoesNotContain("Vietnamese", capturedSpreadPrompt.SystemPrompt);
         Assert.Contains("<response_format>", capturedSpreadPrompt.UserPrompt);
+        Assert.Contains("<output_language>Vietnamese</output_language>", capturedSpreadPrompt.UserPrompt);
 
         var spreadStart = capturedSpreadPrompt.UserPrompt.IndexOf("<user_question>", StringComparison.Ordinal);
         var spreadEnd = capturedSpreadPrompt.UserPrompt.IndexOf("</user_question>", StringComparison.Ordinal);
@@ -716,6 +719,27 @@ public sealed class RagConsultationTests
         var spreadQuestionBlock = capturedSpreadPrompt.UserPrompt[spreadStart..spreadEnd];
         Assert.Contains(vietSpreadQuestion, spreadQuestionBlock);
         Assert.DoesNotContain("Structure your response cleanly", spreadQuestionBlock);
+
+        // Unaccented Vietnamese spreads should also trigger <output_language>Vietnamese</output_language>
+        capturedSpreadPrompt = null;
+        var unaccentedSpreadRes = await sut.PrepareSpreadInterpretationAsync(
+            userId,
+            "hashed-ip",
+            new InterpretSpreadRequestDto(null, [new SpreadCardInputDto(card.CardId, false, 0)], "cong viec sap toi the nao?"));
+        Assert.True(unaccentedSpreadRes.IsSuccess);
+        await CollectEventsAsync(unaccentedSpreadRes.Value);
+        Assert.Contains("<output_language>Vietnamese</output_language>", capturedSpreadPrompt!.UserPrompt);
+
+        // English inquiries must NEVER contain "Vietnamese" anywhere in SystemPrompt or UserPrompt
+        capturedSpreadPrompt = null;
+        var engSpreadRes = await sut.PrepareSpreadInterpretationAsync(
+            userId,
+            "hashed-ip",
+            new InterpretSpreadRequestDto(null, [new SpreadCardInputDto(card.CardId, false, 0)], "What central tension connects these cards?"));
+        Assert.True(engSpreadRes.IsSuccess);
+        await CollectEventsAsync(engSpreadRes.Value);
+        Assert.DoesNotContain("Vietnamese", capturedSpreadPrompt!.SystemPrompt);
+        Assert.DoesNotContain("Vietnamese", capturedSpreadPrompt.UserPrompt);
 
         const string vietGuideQuestion = "Làm sao để lưu trải bài trong Torooto?";
         var guideRes = await sut.PrepareUserGuidanceAsync(
@@ -726,14 +750,27 @@ public sealed class RagConsultationTests
         await CollectEventsAsync(guideRes.Value);
 
         Assert.NotNull(capturedGuidePrompt);
-        Assert.Contains("same language as <user_question>", capturedGuidePrompt!.SystemPrompt);
+        Assert.Contains("strictly in that same language", capturedGuidePrompt!.SystemPrompt);
+        Assert.Contains("If <user_question> is in English", capturedGuidePrompt.SystemPrompt);
         Assert.Contains("even when <retrieved_pdf_excerpts> are in English", capturedGuidePrompt.SystemPrompt);
+        Assert.DoesNotContain("Vietnamese", capturedGuidePrompt.SystemPrompt);
+        Assert.Contains("<output_language>Vietnamese</output_language>", capturedGuidePrompt.UserPrompt);
 
         var guideStart = capturedGuidePrompt.UserPrompt.IndexOf("<user_question>", StringComparison.Ordinal);
         var guideEnd = capturedGuidePrompt.UserPrompt.IndexOf("</user_question>", StringComparison.Ordinal);
         Assert.True(guideStart >= 0 && guideEnd > guideStart);
         var guideQuestionBlock = capturedGuidePrompt.UserPrompt[guideStart..guideEnd];
         Assert.Contains(vietGuideQuestion, guideQuestionBlock);
+
+        capturedGuidePrompt = null;
+        var engGuideRes = await sut.PrepareUserGuidanceAsync(
+            userId,
+            "hashed-ip",
+            new GuideQuestionRequestDto("How does spread saving work?"));
+        Assert.True(engGuideRes.IsSuccess);
+        await CollectEventsAsync(engGuideRes.Value);
+        Assert.DoesNotContain("Vietnamese", capturedGuidePrompt!.SystemPrompt);
+        Assert.DoesNotContain("Vietnamese", capturedGuidePrompt.UserPrompt);
     }
 
     private static RagConsultationService BuildService(
