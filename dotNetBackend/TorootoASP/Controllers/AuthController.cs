@@ -14,6 +14,7 @@ namespace TorootoASP.Controllers;
 public sealed class AuthController(IAuthService authService) : ControllerBase
 {
     [HttpPost("register")]
+    [EnableRateLimiting("AuthRegisterLimit")]
     public async Task<IActionResult> Register([FromBody] UserCreateDto dto, CancellationToken ct)
     {
         var result = await authService.RegisterAsync(dto, ct);
@@ -21,6 +22,7 @@ public sealed class AuthController(IAuthService authService) : ControllerBase
     }
 
     [HttpPost("jwt/login")]
+    [EnableRateLimiting("AuthLoginLimit")]
     public async Task<IActionResult> Login([FromBody] LoginRequestDto loginDto, CancellationToken ct)
     {
         var result = await authService.LoginAsync(loginDto, ct);

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
 import Layout from "./components/Layout";
 import ProtectedRoute from "./components/ProtectedRoute";
 import "./App.css";
@@ -12,6 +12,9 @@ import ServerError from "./pages/ServerError";
 import PileDrawer from "./pages/PileDrawer";
 import DeckManagement from "./pages/admin/DeckManagement";
 import CardManagement from "./pages/admin/CardManagement";
+import RagSettings from "./pages/admin/RagSettings";
+import RagDocuments from "./pages/admin/RagDocuments";
+import RagUsageReport from "./pages/admin/RagUsageReport";
 import Login from "./pages/LoginPage";
 import { Loader2 } from "lucide-react";
 import PileList from "./pages/pilelist";
@@ -21,6 +24,18 @@ import UserProfilePage from "./pages/UserProfile";
 import UserDeckExplorer from "./pages/UserDeckExplorer";
 import UserPileList from "./pages/UserPileList";
 import UserPileDetail from "./pages/UserPileDetail";
+
+function ScrollToTopOnNavigate() {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    try {
+      window.scrollTo(0, 0);
+    } catch {
+      // Ignore in non-DOM test environments
+    }
+  }, [pathname]);
+  return null;
+}
 
 const App = () => {
   const user = useAuthStore((state) => state.user);
@@ -56,6 +71,7 @@ const App = () => {
 
   return (
     <BrowserRouter>
+      <ScrollToTopOnNavigate />
       <Routes>
         <Route path="/" element={<ReadingRoom />} />
         <Route path="/tarot" element={<UserDeckExplorer />} />
@@ -70,6 +86,9 @@ const App = () => {
             <Route path="/admin/piles" element={<PileList />} />
             <Route path="/admin/piles/:pileId" element={<PileDetail />} />
             <Route path="/admin/piles/add" element={<PileDrawer />} />
+            <Route path="/admin/rag/documents" element={<RagDocuments />} />
+            <Route path="/admin/rag/settings" element={<RagSettings />} />
+            <Route path="/admin/rag/reports" element={<RagUsageReport />} />
             <Route path="/admin/profile" element={<Profile />} />
           </Route>
         </Route>

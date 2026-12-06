@@ -14,6 +14,9 @@ public class User
     public bool IsSuperuser { get; private set; }
     public bool IsVerified { get; private set; }
     public string? ImageUrl { get; private set; }
+    public int? CustomDailyRagLimit { get; private set; }
+    public string? BanReason { get; private set; }
+    public DateTime? BannedAt { get; private set; }
 
     public virtual ICollection<Pile> Piles { get; private set; } = [];
 
@@ -59,5 +62,35 @@ public class User
             throw new ArgumentException("ImageUrl is required.", nameof(imageUrl));
 
         ImageUrl = imageUrl.Trim();
+    }
+
+    public void SetCustomDailyRagLimit(int? limit)
+    {
+        if (limit.HasValue && (limit.Value < 0 || limit.Value > 500))
+            throw new ArgumentOutOfRangeException(nameof(limit), "Custom daily RAG limit must be between 0 and 500.");
+
+        CustomDailyRagLimit = limit;
+    }
+
+    public void Ban(string? reason, DateTime utcNow)
+    {
+        IsActive = false;
+        if (string.IsNullOrWhiteSpace(reason))
+        {
+            BanReason = null;
+        }
+        else
+        {
+            var trimmed = reason.Trim();
+            BanReason = trimmed.Length > 300 ? trimmed[..300] : trimmed;
+        }
+        BannedAt = utcNow;
+    }
+
+    public void Unban()
+    {
+        IsActive = true;
+        BanReason = null;
+        BannedAt = null;
     }
 }

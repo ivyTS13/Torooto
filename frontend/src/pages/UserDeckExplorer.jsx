@@ -83,11 +83,9 @@ const UserDeckExplorer = () => {
   if (isFetchingDeck) {
     return (
       <PageLayout currentPath="/tarot">
-        <div className="flex items-center justify-center min-h-[60dvh] flex-col gap-4">
-          <Loader2 className="animate-spin text-[#C5A059]" size={30} strokeWidth={1.5} />
-          <span className="font-mono text-[11px] uppercase tracking-[0.22em] text-[#9E9689]">
-            Loading deck archive…
-          </span>
+        <div className="flex items-center justify-center min-h-[60dvh] flex-col gap-3 font-sans">
+          <Loader2 className="animate-spin text-[#C5A059]" size={26} strokeWidth={1.7} />
+          <span className="text-xs text-[#9E9689]">Loading deck catalog…</span>
         </div>
       </PageLayout>
     );
@@ -98,13 +96,13 @@ const UserDeckExplorer = () => {
       <PageLayout currentPath="/tarot">
         <div
           role="alert"
-          className="folio-plate max-w-md mx-auto rounded-sm border-[#8B3A32] bg-[#5E1914]/25 p-7 text-center"
+          className="max-w-md mx-auto rounded-xl border border-[#8B3A32] bg-[#5E1914]/25 p-7 text-center font-sans"
         >
-          <p className="font-serif text-base text-[#E8E2D5] mb-5">{error}</p>
+          <p className="text-sm text-[#F5F0E6] mb-5">{error}</p>
           <button
             type="button"
             onClick={fetchFullDeck}
-            className="px-6 py-2.5 rounded-sm border border-[#C5A059]/40 bg-[#1C1917] hover:border-[#C5A059] font-mono text-xs uppercase tracking-[0.18em] text-[#E8E2D5] hover:text-[#C5A059] transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#C5A059]"
+            className="px-5 py-2 rounded-lg border border-white/[0.12] bg-[#14131A] hover:border-[#C5A059] text-xs font-medium text-[#F5F0E6] transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#C5A059]"
           >
             Retry
           </button>
@@ -115,32 +113,29 @@ const UserDeckExplorer = () => {
 
   return (
     <PageLayout currentPath="/tarot">
-      <div className="relative px-2 sm:px-4 md:px-6 pb-20 max-w-7xl mx-auto w-full z-10">
-        <header className="mb-12 pt-4 pb-6 border-b border-[#C5A059]/20 text-center md:text-left">
-          <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-[#C5A059] mb-2">
-            Card Compendium
-          </p>
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-3">
-            <h1 className="font-display text-3xl sm:text-4xl lg:text-5xl tracking-[0.06em] text-[#E8E2D5]">
+      <div className="relative px-2 sm:px-4 md:px-6 pb-20 max-w-7xl mx-auto w-full z-10 font-sans">
+        <header className="mb-10 pt-2 pb-5 border-b border-white/[0.08] flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+          <div>
+            <h1 className="font-display text-2xl sm:text-3xl tracking-[0.06em] uppercase text-[#F7F3EB]">
               The Tarot Archive
             </h1>
-            <p className="font-mono text-xs uppercase tracking-[0.2em] text-[#9E9689] tabular-nums">
-              {fullDeck.length} Plates Catalogued
+            <p className="text-sm text-[#9E9689] mt-1">
+              Explore every card across the Major Arcana and four Minor Arcana suits.
             </p>
           </div>
+          <span className="font-mono text-xs text-[#9E9689] tabular-nums self-start sm:self-auto">
+            {fullDeck.length} cards
+          </span>
         </header>
 
-        <div className="space-y-14">
-          {Object.entries(cardsBySuit).map(([suit, suitCards], suitIndex) => (
+        <div className="space-y-12">
+          {Object.entries(cardsBySuit).map(([suit, suitCards]) => (
             <section key={suit}>
-              <div className="flex items-center gap-4 mb-6 pb-2 border-b border-[#C5A059]/20">
-                <span className="font-display text-sm tracking-[0.18em] text-[#C5A059]">
-                  {toRomanNumeral(suitIndex + 1)}.
-                </span>
-                <h2 className="font-display text-sm md:text-base uppercase tracking-[0.18em] text-[#E8E2D5]">
+              <div className="flex items-center justify-between gap-4 mb-4 pb-2.5 border-b border-white/[0.08]">
+                <h2 className="text-base font-semibold text-[#F5F0E6]">
                   {formatSuitHeading(suit)}
                 </h2>
-                <span className="ml-auto font-mono text-[11px] text-[#9E9689] tabular-nums">
+                <span className="font-mono text-xs text-[#9E9689] tabular-nums">
                   {suitCards.length} Cards
                 </span>
               </div>
@@ -165,40 +160,40 @@ const UserDeckExplorer = () => {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.3, ease: RITUAL_EASE }}
-            className="fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-6 bg-[#0B0A0E]/85 overscroll-contain"
+            transition={{ duration: 0.22, ease: RITUAL_EASE }}
+            className="fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-6 bg-black/80 overscroll-contain font-sans"
             onClick={() => setSelectedCard(null)}
           >
             <Motion.div
               role="dialog"
               aria-modal="true"
               aria-labelledby="explorer-card-title"
-              initial={{ scale: 0.97, opacity: 0, y: 12 }}
+              initial={{ scale: 0.97, opacity: 0, y: 10 }}
               animate={{ scale: 1, opacity: 1, y: 0 }}
-              exit={{ scale: 0.97, opacity: 0, y: 10 }}
-              transition={{ duration: 0.4, ease: RITUAL_EASE }}
+              exit={{ scale: 0.97, opacity: 0, y: 8 }}
+              transition={{ duration: 0.28, ease: RITUAL_EASE }}
               style={{ overscrollBehavior: "contain" }}
-              className="folio-plate folio-inset relative max-w-5xl w-full max-h-[92dvh] sm:max-h-[88dvh] rounded-sm overflow-hidden flex flex-col"
+              className="relative max-w-4xl w-full max-h-[90dvh] rounded-sm border border-[#C5A059]/25 bg-[#131218] shadow-2xl overflow-hidden flex flex-col"
               onClick={(e) => e.stopPropagation()}
             >
-              <div className="flex items-center justify-between px-6 py-4 border-b border-[#C5A059]/20 bg-[#1C1917]/60">
-                <span className="font-mono text-[11px] uppercase tracking-[0.2em] text-[#C5A059] tabular-nums">
-                  Plate {toRomanNumeral(selectedCard.card_position ?? 0)} ·{" "}
+              <div className="flex items-center justify-between px-5 py-3.5 border-b border-white/[0.08] bg-[#17161E] shrink-0">
+                <span className="font-mono text-xs text-[#DFC285] tabular-nums">
+                  {toRomanNumeral(selectedCard.card_position ?? 0)} ·{" "}
                   {selectedCard.card_suit}
                 </span>
                 <button
                   type="button"
                   aria-label="Close card details"
                   onClick={() => setSelectedCard(null)}
-                  className="p-2 rounded-sm border border-[#C5A059]/25 bg-[#141218] text-[#9E9689] hover:text-[#E8E2D5] hover:border-[#C5A059]/60 transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#C5A059]"
+                  className="p-1.5 rounded-sm text-[#9E9689] hover:text-[#F5F0E6] hover:bg-white/[0.06] transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#C5A059]"
                 >
                   <X size={18} />
                 </button>
               </div>
 
-              <div className="flex-1 overflow-y-auto overscroll-contain p-4 sm:p-6 md:p-10">
-                <div className="flex flex-col md:flex-row gap-6 sm:gap-8 md:gap-12 items-center md:items-start">
-                  <div className="w-40 sm:w-52 md:w-72 aspect-[3/5] shrink-0 rounded-sm border border-[#8A6D3B]/45 bg-[#0B0A0E] p-2 shadow-cast">
+              <div className="flex-1 overflow-y-auto overscroll-contain p-5 sm:p-7">
+                <div className="flex flex-col md:flex-row gap-6 md:gap-8 items-center md:items-start">
+                  <div className="w-40 sm:w-52 md:w-60 aspect-[3/5] shrink-0 rounded-sm border border-[#C5A059]/35 bg-[#0B0A0E] p-1.5 shadow-cast">
                     {selectedCard.image_url ? (
                       <img
                         src={selectedCard.image_url}
@@ -209,73 +204,71 @@ const UserDeckExplorer = () => {
                         className="w-full h-full object-cover rounded-[2px]"
                       />
                     ) : (
-                      <div className="flex h-full w-full flex-col items-center justify-center bg-[#1C1917] p-4 text-center">
+                      <div className="flex h-full w-full flex-col items-center justify-center bg-[#18161F] p-4 text-center">
                         <span className="font-display text-2xl text-[#C5A059]">
                           {toRomanNumeral(selectedCard.card_position ?? 0)}
                         </span>
-                        <span className="mt-2 font-mono text-[10px] uppercase tracking-[0.2em] text-[#9E9689]">
+                        <span className="mt-2 text-xs text-[#9E9689]">
                           {selectedCard.card_suit}
                         </span>
                       </div>
                     )}
                   </div>
 
-                  <div className="flex-1 min-w-0 space-y-6 w-full">
+                  <div className="flex-1 min-w-0 space-y-5 w-full">
                     <div>
                       <h2
                         id="explorer-card-title"
-                        className="font-display text-2xl sm:text-3xl md:text-4xl tracking-[0.06em] text-[#E8E2D5] mb-3"
+                        className="font-display text-2xl sm:text-3xl tracking-[0.04em] text-[#F7F3EB]"
                       >
                         {selectedCard.card_name}
                       </h2>
-                      <div className="flex flex-wrap gap-2">
-                        <span className="rounded-sm border border-[#C5A059]/25 bg-[#1C1917] px-3 py-1 font-mono text-[10px] uppercase tracking-[0.16em] text-[#E8E2D5]">
-                          {selectedCard.card_suit}
-                        </span>
-                        <span className="rounded-sm border border-[#8A6D3B]/30 bg-[#1C1917] px-3 py-1 font-mono text-[10px] uppercase tracking-[0.16em] text-[#9E9689]">
-                          {selectedCard.card_metadata?.element_zodiac ||
-                            "Classic Correspondence"}
-                        </span>
-                      </div>
+                      <p className="mt-1.5 text-xs text-[#9E9689]">
+                        {[
+                          selectedCard.card_suit,
+                          selectedCard.card_metadata?.element_zodiac ||
+                            "Classic Correspondence",
+                        ]
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </p>
                     </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                      <div className="rounded-sm border border-[#C5A059]/30 bg-[#1C1917] p-4">
-                        <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-[#C5A059] block mb-1.5">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                      <div className="rounded-sm border border-[#C5A059]/25 bg-[#1B1922] p-3.5">
+                        <span className="text-xs font-semibold text-[#DFC285] block mb-1">
                           Upright Keywords
                         </span>
-                        <p className="text-sm text-[#E8E2D5]/90 leading-relaxed max-w-[65ch]">
+                        <p className="text-xs text-[#EDE7DC] leading-relaxed">
                           {selectedCard.card_metadata?.upright_keywords || "None recorded"}
                         </p>
                       </div>
-                      <div className="rounded-sm border border-[#5E1914]/65 bg-[#5E1914]/20 p-4">
-                        <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-[#C9A49A] block mb-1.5">
-                          Shadow / Reversed Keywords
+                      <div className="rounded-sm border border-[#8B3A32]/65 bg-[#5E1914]/20 p-3.5">
+                        <span className="text-xs font-semibold text-[#E4B8B0] block mb-1">
+                          Reversed Keywords
                         </span>
-                        <p className="text-sm text-[#E8E2D5]/90 leading-relaxed max-w-[65ch]">
+                        <p className="text-xs text-[#EDE7DC] leading-relaxed">
                           {selectedCard.card_metadata?.reversed_keywords || "None recorded"}
                         </p>
                       </div>
                     </div>
 
-                    <div className="brass-divider" />
-
-                    <div className="space-y-6">
-                      <div>
-                        <h3 className="font-display text-xs uppercase tracking-[0.18em] text-[#C5A059] mb-2">
+                    <div className="space-y-4">
+                      <div className="rounded-sm border border-white/[0.08] bg-[#18161F] p-4 space-y-1.5">
+                        <h3 className="text-xs font-semibold text-[#DFC285]">
                           Upright Meaning
                         </h3>
-                        <p className="font-serif text-base md:text-lg text-[#E8E2D5]/90 leading-relaxed max-w-[65ch]">
+                        <p className="text-[14px] text-[#EDE7DC] leading-[1.68]">
                           {selectedCard.card_metadata?.upright_meaning ||
                             "No upright description recorded."}
                         </p>
                       </div>
 
-                      <div className="border-t border-[#5E1914]/45 pt-5">
-                        <h3 className="font-display text-xs uppercase tracking-[0.18em] text-[#C9A49A] mb-2">
+                      <div className="rounded-sm border border-white/[0.08] bg-[#18161F] p-4 space-y-1.5">
+                        <h3 className="text-xs font-semibold text-[#E4B8B0]">
                           Reversed / Shadow Meaning
                         </h3>
-                        <p className="font-serif italic text-base md:text-lg text-[#9E9689] leading-relaxed max-w-[65ch]">
+                        <p className="text-[14px] text-[#C8C0B4] leading-[1.68]">
                           {selectedCard.card_metadata?.reversed_meaning ||
                             "No reversed description recorded."}
                         </p>
@@ -297,11 +290,11 @@ const CardThumbnail = ({ card, onClick }) => {
     <Motion.button
       type="button"
       onClick={onClick}
-      whileHover={{ y: -4 }}
-      transition={{ duration: 0.35, ease: RITUAL_EASE }}
-      className="folio-plate group flex flex-col rounded-sm p-1.5 text-left transition-colors duration-300 hover:border-[#C5A059]/65 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#C5A059]"
+      whileHover={{ y: -3 }}
+      transition={{ duration: 0.25, ease: RITUAL_EASE }}
+      className="group flex flex-col rounded-sm border border-white/[0.09] bg-[#131217] p-1.5 text-left transition-colors hover:border-[#C5A059]/60 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#C5A059]"
     >
-      <span className="block relative w-full aspect-[3/5] overflow-hidden rounded-[2px] border border-[#8A6D3B]/35 bg-[#0B0A0E]">
+      <span className="block relative w-full aspect-[3/5] overflow-hidden rounded-[2px] border border-white/[0.08] bg-[#0B0A0E]">
         {card.image_url ? (
           <img
             src={card.image_url}
@@ -313,16 +306,16 @@ const CardThumbnail = ({ card, onClick }) => {
             className="w-full h-full object-cover opacity-90 group-hover:opacity-100 transition-opacity duration-300"
           />
         ) : (
-          <span className="flex h-full w-full items-center justify-center font-display text-sm text-[#C5A059]/70">
+          <span className="flex h-full w-full items-center justify-center font-mono text-xs text-[#C5A059]/80">
             {toRomanNumeral(card.card_position ?? 0)}
           </span>
         )}
       </span>
-      <span className="mt-1.5 flex items-center justify-between gap-1 border-t border-[#C5A059]/20 px-1 pt-1 w-full">
-        <span className="font-mono text-[9px] text-[#C5A059] shrink-0 tabular-nums">
+      <span className="mt-1.5 flex items-center justify-between gap-1.5 px-1 py-0.5 w-full">
+        <span className="font-mono text-[10px] text-[#DFC285] shrink-0 tabular-nums">
           {toRomanNumeral(card.card_position ?? 0)}
         </span>
-        <span className="font-serif text-xs text-[#E8E2D5] truncate">
+        <span className="font-sans text-xs font-medium text-[#EDE7DC] truncate">
           {card.card_name}
         </span>
       </span>

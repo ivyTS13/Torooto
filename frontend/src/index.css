@@ -6,28 +6,26 @@
   :root {
     color-scheme: dark;
     --bg-obsidian: #0b0a0e;
-    --bg-velvet: #141218;
-    --bg-umber: #1c1917;
+    --bg-velvet: #121116;
+    --bg-umber: #18161f;
     --accent-gold: #c5a059;
     --accent-bronze: #8a6d3b;
     --accent-oxblood: #5e1914;
-    --ink-parchment: #e8e2d5;
+    --ink-parchment: #ede7dc;
     --ink-ash: #9e9689;
-    --rule-brass: rgba(197, 160, 89, 0.25);
-    --rule-brass-hover: rgba(197, 160, 89, 0.55);
   }
 
   html,
   body {
     background-color: #0b0a0e;
-    color: #e8e2d5;
-    font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+    color: #ede7dc;
+    font-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
     overflow-x: hidden;
   }
 
   ::selection {
     background-color: rgba(197, 160, 89, 0.28);
-    color: #e8e2d5;
+    color: #f7f3eb;
   }
 
   ::-webkit-scrollbar {
@@ -40,19 +38,19 @@
   }
 
   ::-webkit-scrollbar-thumb {
-    background: rgba(138, 109, 59, 0.45);
-    border-radius: 2px;
+    background: rgba(255, 255, 255, 0.14);
+    border-radius: 4px;
   }
 
   ::-webkit-scrollbar-thumb:hover {
-    background: rgba(197, 160, 89, 0.65);
+    background: rgba(197, 160, 89, 0.5);
   }
 }
 
 @layer components {
   .folio-plate {
-    background-color: #141218;
-    border: 1px solid rgba(197, 160, 89, 0.25);
+    background-color: #131117;
+    border: 1px solid rgba(197, 160, 89, 0.22);
     box-shadow: 0 18px 40px -12px rgba(11, 10, 14, 0.85);
   }
 
@@ -64,7 +62,7 @@
     content: "";
     position: absolute;
     inset: 5px;
-    border: 1px solid rgba(197, 160, 89, 0.14);
+    border: 1px solid rgba(197, 160, 89, 0.12);
     pointer-events: none;
   }
 
@@ -73,7 +71,7 @@
     background: linear-gradient(
       90deg,
       transparent 0%,
-      rgba(197, 160, 89, 0.35) 50%,
+      rgba(197, 160, 89, 0.32) 50%,
       transparent 100%
     );
   }

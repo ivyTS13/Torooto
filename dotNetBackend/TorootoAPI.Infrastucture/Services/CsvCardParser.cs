@@ -33,10 +33,9 @@ public sealed partial class CsvCardParser : ICsvCardParser
         var errors = new List<string>();
         int lineNum = 2;
 
-        while (!reader.EndOfStream)
+        string? line;
+        while ((line = await reader.ReadLineAsync(ct)) is not null)
         {
-            ct.ThrowIfCancellationRequested();
-            var line = await reader.ReadLineAsync(ct);
             if (string.IsNullOrWhiteSpace(line))
             {
                 lineNum++;

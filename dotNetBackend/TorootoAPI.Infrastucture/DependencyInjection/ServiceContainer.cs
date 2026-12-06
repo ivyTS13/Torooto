@@ -16,12 +16,21 @@ public static class ServiceContainer
         services.AddDbContext<TorootoDBContext>(option =>
             option.UseNpgsql(
                 config.GetConnectionString("DefaultConnection"),
-                npgsqlOptionsAction => npgsqlOptionsAction.EnableRetryOnFailure()));
+                npgsqlOptionsAction =>
+                {
+                    npgsqlOptionsAction.EnableRetryOnFailure();
+                    npgsqlOptionsAction.UseVector();
+                }));
 
         services.AddScoped<IPileRepository, PileRepository>();
         services.AddScoped<ICardRepository, CardRepository>();
         services.AddScoped<IUserRepository, UserRepository>();
         services.AddScoped<IDeckRepository, DeckRepository>();
+        services.AddScoped<IRagPolicyRepository, RagPolicyRepository>();
+        services.AddScoped<IKnowledgeRepository, KnowledgeRepository>();
+        services.AddScoped<IRagUsageRepository, RagUsageRepository>();
+        services.AddScoped<IBlockedIpRepository, BlockedIpRepository>();
+        services.AddScoped<ISecurityModerationGuard, SecurityModerationGuard>();
 
         services.AddMemoryCache();
         services.AddSingleton<MemoryCacheKeyRegistry>();
@@ -31,6 +40,32 @@ public static class ServiceContainer
         services.AddScoped<IPasswordHasher, Argon2PasswordHasher>();
         services.AddScoped<ITokenService, JwtTokenService>();
         services.AddScoped<ICsvCardParser, CsvCardParser>();
+
+        // Milestone 2: PDF Ingestion & Embedding Services
+        services.AddHttpClient("GeminiEmbeddings", client =>
+        {
+            client.Timeout = TimeSpan.FromSeconds(45);
+        });
+        services.AddScoped<IPdfTextExtractor, PdfPigTextExtractor>();
+        services.AddSingleton<ITextChunker, ContextualTextChunker>();
+        services.AddScoped<IEmbeddingClient, GeminiEmbeddingClient>();
+        services.AddSingleton<ITempPdfStaging, LocalTempPdfStaging>();
+        services.AddSingleton<ChannelKnowledgeIngestionQueue>();
+        services.AddSingleton<IKnowledgeIngestionQueue>(sp => sp.GetRequiredService<ChannelKnowledgeIngestionQueue>());
+        services.AddHostedService<KnowledgeIngestionWorker>();
+
+        // Milestone 3: Hybrid Retrieval, Atomic Quota & Resilient Multi-Provider Streaming
+        services.AddHttpClient("GeminiChat", client =>
+        {
+            client.Timeout = TimeSpan.FromSeconds(60);
+        });
+        services.AddHttpClient("GroqChat", client =>
+        {
+            client.Timeout = TimeSpan.FromSeconds(60);
+        });
+        services.AddScoped<IKnowledgeSearchService, PostgresHybridSearchService>();
+        services.AddScoped<IRagQuotaGuard, RedisRagQuotaGuard>();
+        services.AddSingleton<ILlmStreamingRouter, ResilientLlmRouter>();
 
         var rawRedisConnection = config.GetConnectionString("RedisConnection");
         var redisConnectionString = string.IsNullOrWhiteSpace(rawRedisConnection)

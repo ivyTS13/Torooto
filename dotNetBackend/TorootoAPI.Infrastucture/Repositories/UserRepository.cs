@@ -14,12 +14,25 @@ internal sealed class UserRepository(TorootoDBContext context) : IUserRepository
             .FirstOrDefaultAsync(u => u.Id == id, ct);
     }
 
+    public async Task<User?> GetTrackedUserByIdAsync(Guid id, CancellationToken ct = default)
+    {
+        return await context.Users
+            .FirstOrDefaultAsync(u => u.Id == id, ct);
+    }
+
     public async Task<User?> GetUserByEmailAsync(string email, CancellationToken ct = default)
     {
         var normalized = email.Trim().ToLowerInvariant();
         return await context.Users
             .AsNoTracking()
             .FirstOrDefaultAsync(u => u.Email.ToLower() == normalized, ct);
+    }
+
+    public async Task<List<User>> ListAllUsersAsync(CancellationToken ct = default)
+    {
+        return await context.Users
+            .AsNoTracking()
+            .ToListAsync(ct);
     }
 
     public async Task<User> CreateUserAsync(User user, CancellationToken ct = default)

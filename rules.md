@@ -4,13 +4,13 @@ Permanent architectural, performance, and design guardrails for the **Torooto** 
 
 ---
 
-## 1. C# Clean Architecture & .NET 8 Guardrails (`/clean-architecture` & `/csharp-pro`)
+## 1. C# Clean Architecture & .NET 10 Guardrails (`/clean-architecture` & `/csharp-pro`)
 
 ### 1.1 Solution Layers & Strict Dependency Direction
 All project dependencies in `dotNetBackend/TorootoASP.sln` MUST point inward:
 
 1. **`TorootoAPI.Domain` (Core Domain Layer)**
-   - **References:** Zero NuGet packages and zero project references (pure C# and .NET 8 primitives only).
+   - **References:** Zero NuGet packages and zero project references (pure C# and .NET 10 primitives only).
    - **Contents:** Entities (`Card`, `Deck`, `Pile`, `PileContent`, `User`), Value Objects, Enums, Domain Exceptions, Domain Events, and core Tarot invariants (e.g., deck-type boundaries, pile card uniqueness/position ordering, reversal state).
    - **Rules:**
      - Encapsulate state transitions via factory methods and domain behavior methods rather than exposing anemic public property setters everywhere.
@@ -40,7 +40,7 @@ All project dependencies in `dotNetBackend/TorootoASP.sln` MUST point inward:
 
 4. **`TorootoASP` (Presentation / API Layer)**
    - **References:** `TorootoAPI.Application` and `TorootoAPI.Infrastucture` (for composition root DI wiring only).
-   - **Contents:** `Program.cs`, thin Controllers (`AuthController`, `CardsController`, `DecksController`, `PilesController`, `UsersController`), middleware/exception handling (`ProblemDetails`), CORS, Rate Limiting, Swagger/OpenAPI.
+   - **Contents:** `Program.cs`, thin Controllers (`AuthController`, `CardsController`, `DecksController`, `PilesController`, `UsersController`), middleware/exception handling (`ProblemDetails`), CORS, Rate Limiting, native OpenAPI + Scalar.
    - **Rules:**
      - Controllers MUST stay thin: bind/validate Request DTOs, extract authenticated user claims safely, invoke Application interfaces/use cases, and return standardized Response DTOs (`ApiResponse<T>` / `ProblemDetails`).
      - Never inject `TorootoDBContext` or concrete Infrastructure classes into Controllers.

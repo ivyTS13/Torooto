@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { Plus, Pencil, Trash2, Loader2, AlertCircle, X, Eye } from "lucide-react";
+import { Loader2, X } from "lucide-react";
 import useDeckStore from "../../stores/deckStore";
 
 export default function DeckManagement() {
@@ -92,26 +92,22 @@ export default function DeckManagement() {
   };
 
   return (
-    <div className="p-4 sm:p-6 md:p-8 max-w-6xl mx-auto text-[#E8E2D5]">
-      <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8 pb-6 border-b border-[#C5A059]/20">
+    <div className="p-4 sm:p-6 md:p-8 max-w-6xl mx-auto font-sans text-[#EDE7DC] space-y-6">
+      <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-white/[0.08]">
         <div>
-          <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-[#C5A059] mb-2">
-            Curator Desk
-          </p>
-          <h1 className="font-display text-3xl md:text-4xl tracking-[0.08em] text-[#E8E2D5]">
+          <h1 className="font-display text-2xl sm:text-3xl tracking-[0.06em] uppercase text-[#F7F3EB]">
             Deck Registry
           </h1>
-          <p className="font-serif italic text-base text-[#9E9689] mt-1">
-            Manage Tarot, Oracle, and Lenormand deck editions
+          <p className="text-sm text-[#9E9689] mt-1">
+            Create and manage Tarot, Oracle, and Lenormand deck editions.
           </p>
         </div>
         <button
           type="button"
           onClick={() => handleOpenModal()}
-          className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-sm bg-[#C5A059] hover:bg-[#D2B06B] text-[#0B0A0E] font-display text-xs font-semibold uppercase tracking-[0.18em] transition-colors duration-300 ease-ritual focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E8E2D5] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0B0A0E]"
+          className="w-full sm:w-auto px-4 py-2.5 rounded-sm bg-[#C5A059] hover:bg-[#D2B06B] text-[#0B0A0E] text-xs font-semibold transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E8E2D5]"
         >
-          <Plus size={16} />
-          <span>New Deck</span>
+          New Deck
         </button>
       </header>
 
@@ -119,87 +115,83 @@ export default function DeckManagement() {
         <div
           role="alert"
           aria-live="polite"
-          className="mb-6 rounded-sm border border-[#8B3A32] bg-[#5E1914]/35 p-4 flex items-center justify-between gap-4 text-[#E8E2D5] text-sm"
+          className="border-l-2 border-[#8B3A32] bg-[#5E1914]/25 px-4 py-3 flex items-center justify-between gap-4 text-[#F2DCD8] text-sm"
         >
-          <div className="flex items-center gap-3 min-w-0">
-            <AlertCircle size={18} className="text-[#C9A49A] shrink-0" />
-            <span className="break-words">{error}</span>
-          </div>
+          <span className="break-words">{error}</span>
           <button
             type="button"
             aria-label="Dismiss error"
             onClick={clearError}
-            className="text-[#9E9689] hover:text-[#E8E2D5] rounded-sm p-1 shrink-0 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#C5A059]"
+            className="text-[#9E9689] hover:text-[#F5F0E6] rounded-sm p-1 shrink-0 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#C5A059]"
           >
-            <X size={16} />
+            <X size={15} />
           </button>
         </div>
       )}
 
-      <div className="folio-plate rounded-sm overflow-hidden">
+      <div className="rounded-sm border border-white/[0.08] bg-[#131217] overflow-hidden">
         {isLoading && decks.length === 0 ? (
-          <div className="py-24 flex flex-col items-center justify-center gap-4">
-            <Loader2 className="animate-spin text-[#C5A059]" size={32} strokeWidth={1.5} />
-            <p className="font-mono text-xs uppercase tracking-[0.22em] text-[#9E9689]">
-              Loading decks…
-            </p>
+          <div className="py-20 flex flex-col items-center justify-center gap-3">
+            <Loader2
+              className="animate-spin text-[#C5A059]"
+              size={26}
+              strokeWidth={1.7}
+            />
+            <p className="text-xs text-[#9E9689]">Loading decks…</p>
           </div>
         ) : decks.length === 0 ? (
-          <div className="py-20 text-center font-serif italic text-base text-[#9E9689] px-4">
-            No decks catalogued yet. Create a new deck to begin.
+          <div className="py-16 text-center text-sm text-[#9E9689] px-4">
+            No decks created yet. Click New Deck above to get started.
           </div>
         ) : (
           <>
-            <div className="block md:hidden divide-y divide-[#C5A059]/15">
+            <div className="block md:hidden divide-y divide-white/[0.07]">
               {decks.map((deck) => (
                 <article key={deck.deck_id} className="p-4 space-y-3">
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
-                      <h2 className="font-serif text-lg font-medium text-[#E8E2D5] break-words">
+                      <h2 className="text-sm font-medium text-[#F5F0E6] break-words">
                         {deck.deck_name}
                       </h2>
-                      <p className="font-mono text-[11px] text-[#9E9689] mt-0.5 tabular-nums">
+                      <p className="font-mono text-xs text-[#8E867B] mt-0.5 tabular-nums">
                         #{deck.deck_id.split("-")[0]}
                       </p>
                     </div>
-                    <span className="shrink-0 px-2.5 py-1 rounded-sm border border-[#C5A059]/30 bg-[#1C1917] font-mono text-[10px] uppercase tracking-[0.16em] text-[#C5A059]">
+                    <span className="shrink-0 text-xs font-medium text-[#DFC285]">
                       {deck.deck_type}
                     </span>
                   </div>
 
                   {deck.deck_content && (
-                    <p className="font-serif italic text-sm text-[#9E9689] line-clamp-2">
+                    <p className="text-xs text-[#9E9689] line-clamp-2">
                       {deck.deck_content}
                     </p>
                   )}
 
-                  <div className="pt-2.5 border-t border-[#C5A059]/15 flex flex-wrap items-center justify-end gap-2">
+                  <div className="pt-2.5 border-t border-white/[0.07] flex flex-wrap items-center justify-end gap-4">
                     <button
                       type="button"
                       onClick={() => handleManageCards(deck.deck_id)}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm border border-[#C5A059]/30 bg-[#1C1917] text-[#E8E2D5] hover:text-[#C5A059] hover:border-[#C5A059] font-mono text-[11px] uppercase tracking-[0.14em] transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#C5A059]"
+                      className="text-xs font-medium text-[#DFC285] hover:text-[#F7F3EB] transition-colors"
                       aria-label={`Manage cards in ${deck.deck_name}`}
                     >
-                      <Eye size={14} />
-                      <span>Cards</span>
+                      Cards
                     </button>
                     <button
                       type="button"
                       onClick={() => handleOpenModal(deck)}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm border border-[#C5A059]/25 bg-[#141218] text-[#9E9689] hover:text-[#C5A059] hover:border-[#C5A059] font-mono text-[11px] uppercase tracking-[0.14em] transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#C5A059]"
+                      className="text-xs font-medium text-[#CFC7BA] hover:text-[#F5F0E6] transition-colors"
                       aria-label={`Edit ${deck.deck_name}`}
                     >
-                      <Pencil size={14} />
-                      <span>Edit</span>
+                      Edit
                     </button>
                     <button
                       type="button"
                       onClick={() => triggerDeleteRequest(deck)}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm border border-[#8B3A32]/60 bg-[#5E1914]/35 text-[#E8E2D5] hover:bg-[#5E1914] font-mono text-[11px] uppercase tracking-[0.14em] transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#C5A059]"
+                      className="text-xs font-medium text-[#E4B8B0] hover:text-[#F7F3EB] transition-colors"
                       aria-label={`Delete ${deck.deck_name}`}
                     >
-                      <Trash2 size={14} />
-                      <span>Delete</span>
+                      Delete
                     </button>
                   </div>
                 </article>
@@ -208,64 +200,59 @@ export default function DeckManagement() {
 
             <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-left border-collapse">
-                <thead className="bg-[#1C1917]/65 text-[#9E9689] font-mono text-[11px] uppercase tracking-[0.18em] border-b border-[#C5A059]/20">
+                <thead className="border-b border-white/[0.08] bg-[#17161D] text-xs font-medium text-[#9E9689]">
                   <tr>
-                    <th className="px-6 py-4 font-medium">Deck Name</th>
-                    <th className="px-6 py-4 font-medium">Type</th>
-                    <th className="px-6 py-4 font-medium">Notes</th>
-                    <th className="px-6 py-4 font-medium text-right">Actions</th>
+                    <th className="px-6 py-3.5">Deck Name</th>
+                    <th className="px-6 py-3.5">Type</th>
+                    <th className="px-6 py-3.5">Description</th>
+                    <th className="px-6 py-3.5 text-right">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#C5A059]/15">
+                <tbody className="divide-y divide-white/[0.06] text-sm">
                   {decks.map((deck) => (
                     <tr
                       key={deck.deck_id}
-                      className="hover:bg-[#1C1917]/55 transition-colors"
+                      className="hover:bg-white/[0.025] transition-colors"
                     >
-                      <td className="px-6 py-4">
-                        <div className="font-serif text-lg font-medium text-[#E8E2D5]">
+                      <td className="px-6 py-3.5">
+                        <div className="font-medium text-[#F5F0E6]">
                           {deck.deck_name}
                         </div>
-                        <div className="font-mono text-[11px] text-[#9E9689] mt-0.5 tabular-nums">
+                        <div className="font-mono text-xs text-[#8E867B] mt-0.5 tabular-nums">
                           #{deck.deck_id.split("-")[0]}
                         </div>
                       </td>
-                      <td className="px-6 py-4">
-                        <span className="px-2.5 py-1 rounded-sm border border-[#C5A059]/30 bg-[#1C1917] font-mono text-[10px] uppercase tracking-[0.16em] text-[#C5A059]">
-                          {deck.deck_type}
-                        </span>
+                      <td className="px-6 py-3.5 text-xs font-medium text-[#DFC285]">
+                        {deck.deck_type}
                       </td>
-                      <td className="px-6 py-4 text-[#9E9689] text-sm max-w-xs truncate font-serif italic">
+                      <td className="px-6 py-3.5 text-[#9E9689] text-xs max-w-xs truncate">
                         {deck.deck_content || "—"}
                       </td>
-                      <td className="px-6 py-4 text-right">
-                        <div className="flex justify-end gap-2">
+                      <td className="px-6 py-3.5 text-right">
+                        <div className="flex justify-end gap-4">
                           <button
                             type="button"
                             onClick={() => handleManageCards(deck.deck_id)}
-                            className="p-2 rounded-sm border border-transparent text-[#9E9689] hover:text-[#C5A059] hover:border-[#C5A059]/30 hover:bg-[#1C1917] transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#C5A059]"
-                            title="Manage Cards"
+                            className="text-xs font-medium text-[#DFC285] hover:text-[#F7F3EB] transition-colors rounded-sm px-1.5 py-1 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#C5A059]"
                             aria-label={`Manage cards in ${deck.deck_name}`}
                           >
-                            <Eye size={17} />
+                            Cards
                           </button>
                           <button
                             type="button"
                             onClick={() => handleOpenModal(deck)}
-                            className="p-2 rounded-sm border border-transparent text-[#9E9689] hover:text-[#C5A059] hover:border-[#C5A059]/30 hover:bg-[#1C1917] transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#C5A059]"
-                            title="Edit Deck"
+                            className="text-xs font-medium text-[#CFC7BA] hover:text-[#F5F0E6] transition-colors rounded-sm px-1.5 py-1 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#C5A059]"
                             aria-label={`Edit ${deck.deck_name}`}
                           >
-                            <Pencil size={17} />
+                            Edit
                           </button>
                           <button
                             type="button"
                             onClick={() => triggerDeleteRequest(deck)}
-                            className="p-2 rounded-sm border border-transparent text-[#9E9689] hover:text-[#C9A49A] hover:border-[#8B3A32] hover:bg-[#5E1914]/35 transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#C5A059]"
-                            title="Delete Deck"
+                            className="text-xs font-medium text-[#9E9689] hover:text-[#E4B8B0] transition-colors rounded-sm px-1.5 py-1 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#C5A059]"
                             aria-label={`Delete ${deck.deck_name}`}
                           >
-                            <Trash2 size={17} />
+                            Delete
                           </button>
                         </div>
                       </td>
@@ -280,7 +267,7 @@ export default function DeckManagement() {
 
       {isModalOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-[#0B0A0E]/85 overscroll-contain"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 overscroll-contain"
           onClick={() => !isSubmitting && setIsModalOpen(false)}
         >
           <div
@@ -289,12 +276,12 @@ export default function DeckManagement() {
             aria-labelledby="deck-form-title"
             style={{ overscrollBehavior: "contain" }}
             onClick={(e) => e.stopPropagation()}
-            className="folio-plate folio-inset w-full max-w-lg max-h-[92dvh] rounded-sm overflow-hidden flex flex-col"
+            className="w-full max-w-lg max-h-[90dvh] rounded-sm border border-[#C5A059]/25 bg-[#131218] shadow-2xl overflow-hidden flex flex-col"
           >
-            <div className="px-5 sm:px-6 py-4 sm:py-5 border-b border-[#C5A059]/20 bg-[#1C1917]/60 flex justify-between items-center shrink-0">
+            <div className="px-5 py-4 border-b border-white/[0.08] bg-[#17161E] flex justify-between items-center shrink-0">
               <h2
                 id="deck-form-title"
-                className="font-display text-lg uppercase tracking-[0.12em] text-[#E8E2D5]"
+                className="text-base font-semibold text-[#F7F3EB]"
               >
                 {editingDeck ? "Edit Deck" : "New Deck"}
               </h2>
@@ -302,16 +289,19 @@ export default function DeckManagement() {
                 type="button"
                 aria-label="Close deck dialog"
                 onClick={() => setIsModalOpen(false)}
-                className="p-1.5 rounded-sm border border-transparent text-[#9E9689] hover:text-[#E8E2D5] hover:border-[#C5A059]/30 transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#C5A059]"
+                className="p-1.5 rounded-sm text-[#9E9689] hover:text-[#F5F0E6] hover:bg-white/[0.06] transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#C5A059]"
               >
-                <X size={20} />
+                <X size={18} />
               </button>
             </div>
-            <form onSubmit={handleSubmit} className="p-5 sm:p-6 space-y-5 overflow-y-auto overscroll-contain">
-              <div className="space-y-2">
+            <form
+              onSubmit={handleSubmit}
+              className="p-5 space-y-4 overflow-y-auto overscroll-contain"
+            >
+              <div className="space-y-1.5">
                 <label
                   htmlFor="deck-name-input"
-                  className="block font-mono text-[11px] uppercase tracking-[0.18em] text-[#9E9689]"
+                  className="block text-xs font-medium text-[#CFC7BA]"
                 >
                   Deck Name
                 </label>
@@ -322,72 +312,76 @@ export default function DeckManagement() {
                   onChange={(e) =>
                     setFormData({ ...formData, deck_name: e.target.value })
                   }
-                  className="w-full rounded-sm border border-[#C5A059]/25 bg-[#1C1917] px-3.5 py-2.5 text-sm text-[#E8E2D5] focus-visible:outline-none focus-visible:border-[#C5A059] focus-visible:ring-1 focus-visible:ring-[#C5A059]/60"
+                  className="w-full rounded-sm border border-white/[0.1] bg-[#0B0A0E] px-3.5 py-2 text-sm text-[#F5F0E6] focus:outline-none focus:border-[#C5A059]"
                 />
               </div>
 
-              <div className="space-y-2">
+              <div className="space-y-1.5">
                 <label
                   htmlFor="deck-type-select"
-                  className="block font-mono text-[11px] uppercase tracking-[0.18em] text-[#9E9689]"
+                  className="block text-xs font-medium text-[#CFC7BA]"
                 >
                   Deck Type
                 </label>
-                <div className="relative">
-                  <select
-                    id="deck-type-select"
-                    disabled={!!editingDeck}
-                    value={formData.deck_type}
-                    onChange={(e) =>
-                      setFormData({ ...formData, deck_type: e.target.value })
-                    }
-                    className={`w-full rounded-sm border border-[#C5A059]/25 bg-[#1C1917] px-3.5 py-2.5 text-sm text-[#E8E2D5] appearance-none transition-colors focus-visible:outline-none focus-visible:border-[#C5A059] focus-visible:ring-1 focus-visible:ring-[#C5A059]/60 ${
-                      editingDeck ? "opacity-50 cursor-not-allowed" : "cursor-pointer"
-                    }`}
-                  >
-                    <option value="Tarot">Tarot</option>
-                    <option value="Oracle">Oracle</option>
-                    <option value="Lenormand">Lenormand</option>
-                  </select>
-                  {editingDeck && (
-                    <span className="absolute right-3 top-1/2 -translate-y-1/2 font-mono text-[10px] uppercase tracking-[0.16em] text-[#C5A059] border border-[#C5A059]/30 bg-[#141218] px-2 py-0.5 rounded-sm">
-                      Locked
-                    </span>
-                  )}
-                </div>
+                <select
+                  id="deck-type-select"
+                  disabled={!!editingDeck}
+                  value={formData.deck_type}
+                  onChange={(e) =>
+                    setFormData({ ...formData, deck_type: e.target.value })
+                  }
+                  className={`w-full rounded-sm border border-white/[0.1] bg-[#0B0A0E] px-3.5 py-2 text-sm text-[#F5F0E6] focus:outline-none focus:border-[#C5A059] ${
+                    editingDeck
+                      ? "opacity-50 cursor-not-allowed"
+                      : "cursor-pointer"
+                  }`}
+                >
+                  <option value="Tarot">Tarot</option>
+                  <option value="Oracle">Oracle</option>
+                  <option value="Lenormand">Lenormand</option>
+                </select>
               </div>
 
-              <div className="space-y-2">
+              <div className="space-y-1.5">
                 <label
                   htmlFor="deck-content-input"
-                  className="block font-mono text-[11px] uppercase tracking-[0.18em] text-[#9E9689]"
+                  className="block text-xs font-medium text-[#CFC7BA]"
                 >
                   Description
                 </label>
                 <textarea
                   id="deck-content-input"
-                  rows={4}
+                  rows={3}
                   value={formData.deck_content}
                   onChange={(e) =>
                     setFormData({ ...formData, deck_content: e.target.value })
                   }
-                  className="w-full rounded-sm border border-[#C5A059]/25 bg-[#1C1917] px-3.5 py-2.5 text-sm text-[#E8E2D5] resize-none focus-visible:outline-none focus-visible:border-[#C5A059] focus-visible:ring-1 focus-visible:ring-[#C5A059]/60"
+                  className="w-full rounded-sm border border-white/[0.1] bg-[#0B0A0E] px-3.5 py-2 text-sm text-[#F5F0E6] resize-none focus:outline-none focus:border-[#C5A059]"
                 />
               </div>
 
-              <button
-                type="submit"
-                disabled={isSubmitting}
-                className="w-full py-3 rounded-sm bg-[#C5A059] hover:bg-[#D2B06B] text-[#0B0A0E] font-display text-xs font-semibold uppercase tracking-[0.2em] transition-colors flex justify-center items-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E8E2D5]"
-              >
-                {isSubmitting ? (
-                  <Loader2 className="animate-spin" size={18} />
-                ) : editingDeck ? (
-                  <span>Save Changes</span>
-                ) : (
-                  <span>Create Deck</span>
-                )}
-              </button>
+              <div className="pt-2 flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setIsModalOpen(false)}
+                  className="rounded-sm border border-white/[0.12] bg-[#1A1821] px-4 py-2 text-xs font-medium text-[#CFC7BA] hover:text-[#F5F0E6]"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={isSubmitting}
+                  className="rounded-sm bg-[#C5A059] hover:bg-[#D2B06B] px-5 py-2 text-xs font-semibold text-[#0B0A0E] transition-colors flex items-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E8E2D5]"
+                >
+                  {isSubmitting ? (
+                    <Loader2 className="animate-spin" size={15} />
+                  ) : editingDeck ? (
+                    <span>Save Changes</span>
+                  ) : (
+                    <span>Create Deck</span>
+                  )}
+                </button>
+              </div>
             </form>
           </div>
         </div>
@@ -395,7 +389,7 @@ export default function DeckManagement() {
 
       {isDeleteModalOpen && (
         <div
-          className="fixed inset-0 z-[60] flex items-center justify-center p-3 sm:p-4 bg-[#0B0A0E]/85 overscroll-contain"
+          className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/75 overscroll-contain"
           onClick={() => !isSubmitting && setIsDeleteModalOpen(false)}
         >
           <div
@@ -404,40 +398,40 @@ export default function DeckManagement() {
             aria-labelledby="delete-deck-title"
             style={{ overscrollBehavior: "contain" }}
             onClick={(e) => e.stopPropagation()}
-            className="folio-plate folio-inset w-full max-w-sm rounded-sm border-[#8B3A32] p-5 sm:p-7 text-center"
+            className="w-full max-w-sm rounded-sm border border-[#C5A059]/25 bg-[#131218] p-6 space-y-4 shadow-2xl"
           >
-            <div className="mx-auto mb-5 flex h-12 w-12 items-center justify-center rounded-sm border border-[#8B3A32] bg-[#5E1914]/35">
-              <Trash2 size={20} className="text-[#C9A49A]" />
-            </div>
-            <h2
-              id="delete-deck-title"
-              className="font-display text-xl tracking-[0.08em] uppercase text-[#E8E2D5] mb-2"
-            >
-              Delete Deck?
-            </h2>
-            <p className="font-serif text-sm text-[#9E9689] mb-7 leading-relaxed">
-              This will soft-delete{" "}
-              <span className="text-[#E8E2D5] font-medium">
-                &ldquo;{deckToDelete?.deck_name}&rdquo;
-              </span>{" "}
-              and hide its cards from active readings.
-            </p>
-            <div className="flex flex-col gap-2.5">
-              <button
-                type="button"
-                onClick={confirmDelete}
-                disabled={isSubmitting}
-                className="w-full py-2.5 rounded-sm border border-[#8B3A32] bg-[#5E1914] hover:bg-[#74211B] font-display text-xs uppercase tracking-[0.18em] text-[#E8E2D5] transition-colors disabled:opacity-50 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#C5A059]"
+            <div>
+              <h2
+                id="delete-deck-title"
+                className="text-base font-semibold text-[#F7F3EB]"
               >
-                {isSubmitting ? "Deleting…" : "Delete Deck"}
-              </button>
+                Delete deck?
+              </h2>
+              <p className="text-xs text-[#9E9689] mt-0.5">
+                This hides cards from active readings. Soft-delete{" "}
+                <span className="text-[#F5F0E6] font-medium">
+                  &ldquo;{deckToDelete?.deck_name}&rdquo;
+                </span>
+                ?
+              </p>
+            </div>
+
+            <div className="flex items-center justify-end gap-2 pt-2">
               <button
                 type="button"
                 onClick={() => setIsDeleteModalOpen(false)}
                 disabled={isSubmitting}
-                className="w-full py-2.5 rounded-sm border border-[#C5A059]/25 bg-[#1C1917] text-[#9E9689] hover:text-[#E8E2D5] font-display text-xs uppercase tracking-[0.18em] transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#C5A059]"
+                className="rounded-sm border border-white/[0.12] bg-[#1A1821] px-4 py-2 text-xs font-medium text-[#CFC7BA] hover:text-[#F5F0E6]"
               >
                 Cancel
+              </button>
+              <button
+                type="button"
+                onClick={confirmDelete}
+                disabled={isSubmitting}
+                className="rounded-sm border border-[#8B3A32] bg-[#5E1914] hover:bg-[#74211B] px-4 py-2 text-xs font-medium text-[#F5F0E6] transition-colors disabled:opacity-50"
+              >
+                {isSubmitting ? "Deleting…" : "Delete Deck"}
               </button>
             </div>
           </div>
