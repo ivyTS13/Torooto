@@ -32,6 +32,7 @@ public static class ApplicationServiceContainer
         services.AddScoped<IValidator<CardUpdateDto>, CardUpdateDtoValidator>();
         services.AddScoped<IValidator<CreatePileRequestDto>, CreatePileRequestDtoValidator>();
         services.AddScoped<IValidator<SavePileRequestDto>, SavePileRequestDtoValidator>();
+        services.AddScoped<IValidator<UpdatePileConsultationRequestDto>, UpdatePileConsultationRequestDtoValidator>();
         services.AddScoped<IValidator<UpdateRagPolicyRequestDto>, UpdateRagPolicyRequestDtoValidator>();
         services.AddScoped<IValidator<InterpretSpreadRequestDto>, InterpretSpreadRequestDtoValidator>();
         services.AddScoped<IValidator<GuideQuestionRequestDto>, GuideQuestionRequestDtoValidator>();

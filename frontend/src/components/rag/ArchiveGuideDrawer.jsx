@@ -3,21 +3,19 @@ import { createPortal } from "react-dom";
 import { AnimatePresence, motion as Motion } from "framer-motion";
 import { ArrowUp, Square, X } from "lucide-react";
 import useAuthStore from "../../stores/authStore";
+import useLocaleStore from "../../stores/localeStore";
 import useRagConsultationStore from "../../stores/ragConsultationStore";
+import { t } from "../../i18n/translations";
 import useRagChat from "../../hooks/useRagChat";
 import RagChatThread, { RagQuotaBadge } from "./RagTraceAndOutput";
 
 const RITUAL_EASE = [0.22, 1, 0.36, 1];
 
-const GUIDE_STARTERS = [
-  "How does spread saving work?",
-  "How do reversed cards work in readings?",
-  "What is the difference between Auto and Manual draw?",
-];
-
 export default function ArchiveGuideDrawer() {
   const inputId = useId();
   const feedRef = useRef(null);
+  const locale = useLocaleStore((s) => s.locale);
+  const guideStarters = t(locale, "guide.starters");
 
   const isOpen = useRagConsultationStore((s) => s.isGuideOpen);
   const closeGuideDrawer = useRagConsultationStore((s) => s.closeGuideDrawer);
@@ -83,7 +81,10 @@ export default function ArchiveGuideDrawer() {
     if (!canSendEnvironment) return;
 
     setQuestion("");
-    await sendMessage(clean, { question: clean });
+    await sendMessage(clean, {
+      question: clean,
+      ...(locale !== "en" ? { locale } : {}),
+    });
   };
 
   const handleSubmit = async (e) => {
@@ -116,99 +117,83 @@ export default function ArchiveGuideDrawer() {
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          transition={{ duration: 0.2, ease: RITUAL_EASE }}
-          className="fixed inset-0 z-[99999] bg-[#0B0A0E]/45 sm:bg-transparent pointer-events-auto"
+          transition={{ duration: 0.18, ease: RITUAL_EASE }}
+          className="fixed inset-0 z-[99999] bg-black/35 dark:bg-black/65 pointer-events-auto"
           onClick={closeGuideDrawer}
         >
           <Motion.section
             role="dialog"
             aria-modal="true"
             aria-labelledby="archive-guide-title"
-            initial={{ opacity: 0, y: 16, scale: 0.98 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 12, scale: 0.98 }}
+            initial={{ x: "100%" }}
+            animate={{ x: 0 }}
+            exit={{ x: "100%" }}
             transition={{ duration: 0.24, ease: RITUAL_EASE }}
             style={{ overscrollBehavior: "contain" }}
             onClick={(e) => e.stopPropagation()}
-            className="fixed bottom-3 right-3 sm:bottom-6 sm:right-6 flex h-[min(640px,calc(100dvh-4.5rem))] w-[calc(100vw-1.5rem)] sm:w-[430px] flex-col overflow-hidden rounded-sm border border-[#C5A059]/25 bg-[#121116] shadow-[0_24px_64px_-12px_rgba(0,0,0,0.88)]"
+            className="fixed inset-y-0 right-0 flex w-full sm:w-[420px] flex-col overflow-hidden border-l border-ink/12 bg-canvas shadow-2xl"
           >
-            {/* Chatbox Header */}
-            <header className="flex items-center justify-between gap-2 border-b border-white/[0.08] bg-[#16151C] px-4 py-3">
+            {/* Flush Drawer Header */}
+            <header className="flex items-center justify-between gap-2 border-b border-ink/10 px-5 py-3.5 shrink-0">
               <div className="min-w-0">
                 <h2
                   id="archive-guide-title"
-                  className="font-display text-sm tracking-[0.06em] uppercase text-[#F5F0E6] truncate"
+                  className="font-serif text-xl font-medium text-ink truncate"
                 >
-                  Sanctuary Guide
+                  {t(locale, "guide.title")}
                 </h2>
-                <p className="font-sans text-[11px] text-[#9E9689] truncate">
-                  Ask anything about Torooto
-                </p>
+                <RagQuotaBadge
+                  quota={quota}
+                  cooldownSecondsLeft={cooldownSecondsLeft}
+                  isAuthenticated={isAuthenticated}
+                />
               </div>
 
-              <div className="flex items-center gap-2 shrink-0">
+              <div className="flex items-center gap-3 shrink-0">
                 {messages.length > 0 && (
                   <button
                     type="button"
                     onClick={clearChat}
                     aria-label="New guide chat"
-                    className="px-2 py-1 text-xs text-[#9E9689] hover:text-[#DFC285] transition-colors rounded-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#C5A059]"
+                    className="text-xs text-umber hover:text-ink transition-colors"
                   >
-                    Reset
+                    {t(locale, "chat.reset")}
                   </button>
                 )}
                 <button
                   type="button"
                   onClick={closeGuideDrawer}
                   aria-label="Close guide drawer"
-                  className="p-1.5 rounded-sm text-[#9E9689] hover:text-[#F5F0E6] hover:bg-white/[0.06] transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#C5A059]"
+                  className="p-1 text-umber hover:text-ink transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ink"
                 >
-                  <X size={16} />
+                  <X size={18} />
                 </button>
               </div>
             </header>
 
-            {/* Compact Quota Strip */}
-            <div className="flex items-center justify-between gap-2 border-b border-white/[0.06] bg-[#141319] px-4 py-2">
-              <span className="font-sans text-[11px] text-[#9E9689]">
-                Grounded in user guides
-              </span>
-              <RagQuotaBadge
-                quota={quota}
-                cooldownSecondsLeft={cooldownSecondsLeft}
-                isAuthenticated={isAuthenticated}
-              />
-            </div>
-
             {/* Scrollable Chat Feed */}
             <div
               ref={feedRef}
-              className="flex-1 overflow-y-auto overscroll-contain px-4 py-4 pb-6 space-y-4"
+              className="flex-1 overflow-y-auto overscroll-contain px-5 py-5 space-y-5"
             >
               {messages.length === 0 ? (
                 <div className="space-y-4">
-                  <div className="border-l-2 border-[#C5A059]/35 pl-3.5 py-1 font-sans text-[14px] leading-[1.65] text-[#EDE7DC]">
-                    Ask how to draw spreads, read reversed cards, save readings,
-                    or manage your profile.
-                  </div>
+                  <p className="font-sans text-sm leading-relaxed text-umber">
+                    {t(locale, "guide.intro")}
+                  </p>
 
                   {!isDisabledByPolicy && !isGuestBlocked && (
-                    <div className="space-y-1.5">
-                      <p className="font-sans text-[11px] font-medium text-[#9E9689]">
-                        Suggested questions
-                      </p>
-                      <div className="flex flex-col gap-1.5">
-                        {GUIDE_STARTERS.map((starter) => (
-                          <button
-                            key={starter}
-                            type="button"
-                            onClick={() => handleStarterClick(starter)}
-                            className="text-left rounded-sm border border-white/[0.08] bg-[#17161E] px-3 py-2 font-sans text-xs text-[#DFD8CC] hover:border-[#C5A059]/50 hover:text-[#F7F3EB] transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#C5A059]"
-                          >
-                            {starter}
-                          </button>
-                        ))}
-                      </div>
+                    <div className="divide-y divide-ink/10 border-y border-ink/10">
+                      {guideStarters.map((starter) => (
+                        <button
+                          key={starter}
+                          type="button"
+                          onClick={() => handleStarterClick(starter)}
+                          className="w-full py-2.5 text-left font-sans text-xs text-ink hover:text-bronze transition-colors"
+                        >
+                          {starter}
+                        </button>
+                      ))}
                     </div>
                   )}
                 </div>
@@ -217,20 +202,20 @@ export default function ArchiveGuideDrawer() {
                   messages={messages}
                   isAuthenticated={isAuthenticated}
                   assistantKind="guide"
-                  emptyTraceNote="No uploaded user-guide passages matched this topic yet."
+                  emptyTraceNote={t(locale, "chat.noGuideCitationsNote")}
                 />
               )}
             </div>
 
-            {/* Sticky Bottom Chat Composer */}
+            {/* Flush Bottom White Composer */}
             <form
               onSubmit={handleSubmit}
-              className="border-t border-white/[0.08] bg-[#16151C] p-3"
+              className="border-t border-ink/10 bg-surface px-5 py-3 shrink-0"
             >
               <label htmlFor={inputId} className="sr-only">
                 Your Question
               </label>
-              <div className="flex items-end gap-2 rounded-sm border border-white/[0.1] bg-[#0E0D12] px-3 py-2 focus-within:border-[#C5A059]/60 transition-colors">
+              <div className="flex items-end gap-2.5">
                 <textarea
                   id={inputId}
                   rows={1}
@@ -239,32 +224,32 @@ export default function ArchiveGuideDrawer() {
                   onKeyDown={handleKeyDown}
                   maxLength={maxQuestionLength + 20}
                   disabled={isStreaming || isDisabledByPolicy || isGuestBlocked}
-                  placeholder="Ask a question (min 3 characters)…"
-                  className="max-h-28 flex-1 resize-none bg-transparent font-sans text-sm text-[#F5F0E6] placeholder:text-[#8E867B] focus:outline-none disabled:opacity-50 leading-relaxed"
+                  placeholder={t(locale, "guide.placeholder")}
+                  className="max-h-28 flex-1 resize-none bg-transparent font-sans text-base md:text-sm text-ink placeholder:text-muted focus:outline-none disabled:opacity-50 leading-relaxed py-1"
                 />
 
                 {isStreaming ? (
                   <button
                     type="button"
                     onClick={stop}
-                    aria-label="Stop"
-                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-sm bg-[#5E1914] text-[#F5F0E6] hover:bg-[#74211B] transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#C5A059]"
+                    aria-label={t(locale, "chat.stop")}
+                    className="flex h-8 w-8 shrink-0 items-center justify-center bg-danger-bg text-white hover:bg-danger-hover transition-colors"
                   >
-                    <Square size={13} fill="currentColor" />
+                    <Square size={12} fill="currentColor" />
                   </button>
                 ) : (
                   <button
                     type="submit"
                     disabled={!canSubmit}
                     aria-label="Ask Guide"
-                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-sm bg-[#C5A059] text-[#0B0A0E] hover:bg-[#D2B06B] transition-colors disabled:opacity-35 disabled:pointer-events-none focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#E8E2D5]"
+                    className="flex h-8 w-8 shrink-0 items-center justify-center bg-ink text-canvas hover:bg-ink-hover transition-colors disabled:opacity-30 disabled:pointer-events-none"
                   >
-                    <ArrowUp size={16} strokeWidth={2.2} />
+                    <ArrowUp size={15} strokeWidth={2.2} />
                   </button>
                 )}
               </div>
-              <div className="mt-1.5 flex items-center justify-between px-1 font-mono text-[10px] text-[#8E867B] tabular-nums">
-                <span>Enter to send · Shift+Enter for new line</span>
+              <div className="mt-1.5 flex items-center justify-between font-mono text-[10px] text-muted tabular-nums">
+                <span>{t(locale, "guide.enterToSend")}</span>
                 <span>
                   {question.length} / {maxQuestionLength}
                 </span>

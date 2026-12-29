@@ -43,7 +43,7 @@ public sealed class DecksAndCardsEndpointTests(TorootoWebApplicationFactory fact
         var publicClient = factory.CreateClient();
         Assert.Equal(HttpStatusCode.OK, (await publicClient.GetAsync("/decks/tarot-cards")).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await publicClient.GetAsync($"/decks/{deck.DeckId}/cards")).StatusCode);
-        Assert.True(factory.TestCache.ContainsKey("tarot_deck"));
+        Assert.True(factory.TestCache.ContainsKey("tarot_deck_v2"));
         Assert.True(factory.TestCache.ContainsKey($"deck_{deck.DeckId}"));
         factory.TestCache.ResetTracking();
 
@@ -72,7 +72,7 @@ public sealed class DecksAndCardsEndpointTests(TorootoWebApplicationFactory fact
         Assert.NotEqual(Guid.Empty, cardData.GetProperty("card_id").GetGuid());
         Assert.Equal("I - The Magician", cardData.GetProperty("card_name").GetString());
 
-        Assert.Contains("tarot_deck", factory.TestCache.RemovedKeys);
+        Assert.Contains("tarot_deck_v2", factory.TestCache.RemovedKeys);
         Assert.Contains($"deck_{deck.DeckId}", factory.TestCache.RemovedKeys);
     }
 
@@ -90,7 +90,7 @@ public sealed class DecksAndCardsEndpointTests(TorootoWebApplicationFactory fact
         Assert.Equal(HttpStatusCode.OK, deleteResp.StatusCode);
 
         Assert.Contains("all_decks", factory.TestCache.RemovedKeys);
-        Assert.Contains("tarot_deck", factory.TestCache.RemovedKeys);
+        Assert.Contains("tarot_deck_v2", factory.TestCache.RemovedKeys);
         Assert.Contains($"deck_{deck.DeckId}", factory.TestCache.RemovedKeys);
 
         factory.TestCache.ResetTracking();
@@ -98,7 +98,7 @@ public sealed class DecksAndCardsEndpointTests(TorootoWebApplicationFactory fact
         Assert.Equal(HttpStatusCode.OK, restoreResp.StatusCode);
 
         Assert.Contains("all_decks", factory.TestCache.RemovedKeys);
-        Assert.Contains("tarot_deck", factory.TestCache.RemovedKeys);
+        Assert.Contains("tarot_deck_v2", factory.TestCache.RemovedKeys);
         Assert.Contains($"deck_{deck.DeckId}", factory.TestCache.RemovedKeys);
 
         var restoredCardsResp = await adminClient.GetAsync($"/decks/{deck.DeckId}/cards");

@@ -1,10 +1,8 @@
 import React, { useRef, useEffect, useState } from "react";
-import { Link, Outlet } from "react-router-dom";
+import { Outlet } from "react-router-dom";
 import { useSidebar } from "../hooks/useAnimatedSidebar";
 import Navbar from "./Navbar";
 import Sidebar from "./SidebarTorooto";
-import FilmGrainOverlay from "./common/FilmGrainOverlay";
-import CelestialCanvas from "./common/CelestialCanvas";
 
 const Layout = () => {
   const {
@@ -49,9 +47,7 @@ const Layout = () => {
   }, []);
 
   return (
-    <div className="tarot-canvas font-sans text-[#EDE7DC] overflow-x-hidden">
-      <CelestialCanvas />
-      <FilmGrainOverlay />
+    <div className="tarot-canvas font-sans text-ink overflow-x-clip">
       <Navbar
         toggleSidebar={toggleSidebar}
         sidebarOpen={sidebarOpen}
@@ -60,43 +56,21 @@ const Layout = () => {
         dropdownRef={dropdownRef}
       />
 
-      <div className="flex pt-16">
+      <div className="flex pt-14">
         <Sidebar isOpen={sidebarOpen} onClose={closeSidebar} />
 
         <main
-          className={`relative z-10 min-w-0 flex-1 ${
-            sidebarOpen ? "lg:ml-60" : "lg:ml-[72px]"
-          } ml-0 flex flex-col min-h-[calc(100dvh-4rem)]`}
+          className={`relative min-w-0 flex-1 ${
+            sidebarOpen ? "lg:ml-52" : "lg:ml-14"
+          } ml-0 flex flex-col min-h-[calc(100dvh-3.5rem)]`}
         >
-          <div className="flex-grow p-4 sm:p-6 md:p-8">
+          <div className="flex-1 flex flex-col min-h-0 w-full p-0">
             <Outlet context={{ sidebarOpen }} />
           </div>
-
-          <footer className="mt-12 border-t border-white/[0.08] bg-[#0B0A0E] py-5 px-4 md:px-8">
-            <div className="max-w-6xl mx-auto flex flex-col sm:flex-row justify-between items-center gap-3 text-xs text-[#8E867B]">
-              <p className="tabular-nums">
-                © 2026 Torooto — Tarot Studio &amp; Knowledge Archive
-              </p>
-              <div className="flex gap-5 items-center">
-                <FooterLink to="/" label="Reading Room" />
-                <FooterLink to="/tarot" label="Deck Catalog" />
-                <FooterLink to="/admin/piles" label="Saved Readings" />
-              </div>
-            </div>
-          </footer>
         </main>
       </div>
     </div>
   );
 };
-
-const FooterLink = ({ to, label }) => (
-  <Link
-    to={to}
-    className="text-[#9E9689] hover:text-[#F5F0E6] transition-colors rounded focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#C5A059]"
-  >
-    {label}
-  </Link>
-);
 
 export default Layout;

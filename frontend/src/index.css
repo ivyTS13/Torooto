@@ -4,28 +4,58 @@
 
 @layer base {
   :root {
+    color-scheme: light;
+    --t-canvas: 247 246 242;      /* #F7F6F2 */
+    --t-panel: 250 249 246;       /* #FAF9F6 */
+    --t-sidebar: 242 239 233;     /* #F2EFE9 */
+    --t-stone: 239 236 230;       /* #EFECE6 */
+    --t-surface: 255 255 255;     /* #FFFFFF */
+    --t-ink: 20 20 19;            /* #141413 */
+    --t-ink-hover: 42 41 39;      /* #2A2927 */
+    --t-prose: 43 42 39;          /* #2B2A27 */
+    --t-umber: 87 83 78;          /* #57534E */
+    --t-muted: 120 113 108;       /* #78716C */
+    --t-bronze: 124 88 54;        /* #7C5836 */
+    --t-carmine: 153 43 43;       /* #992B2B */
+    --t-danger-bg: 153 43 43;     /* #992B2B */
+    --t-danger-hover: 125 34 34;  /* #7D2222 */
+    --t-sage: 22 101 52;          /* #166534 */
+    --t-card-back: 24 24 22;      /* #181816 */
+    --t-card-line: 234 230 223;   /* #EAE6DF */
+  }
+
+  :root.dark {
     color-scheme: dark;
-    --bg-obsidian: #0b0a0e;
-    --bg-velvet: #121116;
-    --bg-umber: #18161f;
-    --accent-gold: #c5a059;
-    --accent-bronze: #8a6d3b;
-    --accent-oxblood: #5e1914;
-    --ink-parchment: #ede7dc;
-    --ink-ash: #9e9689;
+    --t-canvas: 17 17 16;         /* #111110 */
+    --t-panel: 23 22 21;          /* #171615 */
+    --t-sidebar: 20 19 18;        /* #141312 */
+    --t-stone: 30 29 27;          /* #1E1D1B */
+    --t-surface: 34 33 30;        /* #22211E */
+    --t-ink: 242 239 233;         /* #F2EFE9 */
+    --t-ink-hover: 218 213 204;   /* #DAD5CC */
+    --t-prose: 222 217 208;       /* #DED9D0 */
+    --t-umber: 168 162 158;       /* #A8A29E */
+    --t-muted: 141 135 129;       /* #8D8781 */
+    --t-bronze: 200 168 130;      /* #C8A882 */
+    --t-carmine: 228 132 126;     /* #E4847E */
+    --t-danger-bg: 153 43 43;     /* #992B2B */
+    --t-danger-hover: 125 34 34;  /* #7D2222 */
+    --t-sage: 94 196 146;         /* #5EC492 */
+    --t-card-back: 28 27 25;      /* #1C1B19 */
+    --t-card-line: 242 239 233;   /* #F2EFE9 */
   }
 
   html,
   body {
-    background-color: #0b0a0e;
-    color: #ede7dc;
+    background-color: rgb(var(--t-canvas));
+    color: rgb(var(--t-ink));
     font-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
     overflow-x: hidden;
   }
 
   ::selection {
-    background-color: rgba(197, 160, 89, 0.28);
-    color: #f7f3eb;
+    background-color: rgb(var(--t-ink));
+    color: rgb(var(--t-canvas));
   }
 
   ::-webkit-scrollbar {
@@ -34,46 +64,59 @@
   }
 
   ::-webkit-scrollbar-track {
-    background: #0b0a0e;
+    background: rgb(var(--t-canvas));
   }
 
   ::-webkit-scrollbar-thumb {
-    background: rgba(255, 255, 255, 0.14);
+    background: rgb(var(--t-ink) / 0.18);
     border-radius: 4px;
   }
 
   ::-webkit-scrollbar-thumb:hover {
-    background: rgba(197, 160, 89, 0.5);
+    background: rgb(var(--t-ink) / 0.36);
   }
 }
 
 @layer components {
   .folio-plate {
-    background-color: #131117;
-    border: 1px solid rgba(197, 160, 89, 0.22);
-    box-shadow: 0 18px 40px -12px rgba(11, 10, 14, 0.85);
+    background-color: rgb(var(--t-surface));
+    border: 1px solid rgb(var(--t-ink) / 0.12);
+    box-shadow: 0 16px 40px -18px rgba(0, 0, 0, 0.24);
   }
 
   .folio-inset {
     position: relative;
   }
 
-  .folio-inset::before {
-    content: "";
-    position: absolute;
-    inset: 5px;
-    border: 1px solid rgba(197, 160, 89, 0.12);
-    pointer-events: none;
-  }
-
   .brass-divider {
     height: 1px;
-    background: linear-gradient(
-      90deg,
-      transparent 0%,
-      rgba(197, 160, 89, 0.32) 50%,
-      transparent 100%
-    );
+    background-color: rgb(var(--t-ink) / 0.1);
+  }
+
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+.dark input[type="date"] {
+  color-scheme: dark;
+}
+
+.dark input[type="date"]::-webkit-calendar-picker-indicator {
+  opacity: 0.85;
+  cursor: pointer;
+}
+
+@media (max-width: 767px) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),
+  textarea,
+  select {
+    font-size: 16px !important;
   }
 }
 

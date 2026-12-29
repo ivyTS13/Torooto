@@ -15,6 +15,7 @@ public interface IPileService
     Task<Result<PileDetailResponseDto>> GetPileByIdAsync(Guid pileId, Guid userId, CancellationToken ct = default);
     Task<Result<PileResponseDto>> SoftDeletePileAsync(Guid pileId, Guid userId, CancellationToken ct = default);
     Task<Result<SavePileResultDto>> SaveFrontendPileAsync(Guid userId, SavePileRequestDto request, CancellationToken ct = default);
+    Task<Result<SavePileResultDto>> UpdatePileConsultationAsync(Guid pileId, Guid userId, UpdatePileConsultationRequestDto request, CancellationToken ct = default);
 }
 
 internal sealed class PileService(
@@ -23,9 +24,10 @@ internal sealed class PileService(
     ICacheService cacheService,
     IMapper mapper,
     IValidator<CreatePileRequestDto> createValidator,
-    IValidator<SavePileRequestDto> saveValidator) : IPileService
+    IValidator<SavePileRequestDto> saveValidator,
+    IValidator<UpdatePileConsultationRequestDto> updateConsultationValidator) : IPileService
 {
-    private const string TarotDeckCacheKey = "tarot_deck";
+    private const string TarotDeckCacheKey = "tarot_deck_v2";
     private static readonly TimeSpan StaticMetadataCacheDuration = TimeSpan.FromHours(12);
 
     private static string UserPilesCacheKey(Guid userId, int page, int pageSize)
@@ -172,14 +174,77 @@ internal sealed class PileService(
         if (!allExist)
             return Result.Failure<SavePileResultDto>(DomainError.Validation("One or more referenced cards do not exist."));
 
-        var newPile = Pile.Create(
-            userId,
-            DateTime.UtcNow,
-            request.Cards.Select(c => (c.CardId, c.Position, c.ReversedCard)));
+        var cardSpecs = request.Cards
+            .Select(c => new PileDrawCardSpec(c.CardId, c.Position, c.ReversedCard, c.IsClarifier, c.SlotLabel))
+            .ToList();
+        var domainMessages = MapConsultationMessages(request.ConsultationMessages);
+
+        if (request.PileId.HasValue && request.PileId.Value != Guid.Empty)
+        {
+            var existingPile = await pileRepository.GetPileForUpdateAsync(request.PileId.Value, userId, ct);
+            if (existingPile is null)
+                return Result.Failure<SavePileResultDto>(DomainError.NotFound("Pile not found."));
+
+            var newlyAdded = existingPile.SyncCards(cardSpecs, DateTime.UtcNow);
+            if (request.ConsultationMessages is not null)
+            {
+                existingPile.ReplaceConsultationMessages(domainMessages);
+            }
+
+            await pileRepository.UpdatePileAsync(existingPile, newlyAdded, ct);
+            await cacheService.RemoveByPatternAsync(UserPilesPattern(userId), ct);
+
+            return Result.Success(new SavePileResultDto(existingPile.PileId));
+        }
+
+        var newPile = Pile.Create(userId, DateTime.UtcNow, cardSpecs, domainMessages);
 
         await pileRepository.CreatePileAsync(newPile, ct);
         await cacheService.RemoveByPatternAsync(UserPilesPattern(userId), ct);
 
         return Result.Success(new SavePileResultDto(newPile.PileId));
+    }
+
+    public async Task<Result<SavePileResultDto>> UpdatePileConsultationAsync(
+        Guid pileId,
+        Guid userId,
+        UpdatePileConsultationRequestDto request,
+        CancellationToken ct = default)
+    {
+        var validationError = await updateConsultationValidator.ValidateToErrorAsync(request, ct);
+        if (validationError is not null)
+            return Result.Failure<SavePileResultDto>(validationError);
+
+        var existingPile = await pileRepository.GetPileForUpdateAsync(pileId, userId, ct);
+        if (existingPile is null)
+            return Result.Failure<SavePileResultDto>(DomainError.NotFound("Pile not found."));
+
+        existingPile.ReplaceConsultationMessages(MapConsultationMessages(request.ConsultationMessages));
+        await pileRepository.UpdatePileAsync(existingPile, [], ct);
+        await cacheService.RemoveByPatternAsync(UserPilesPattern(userId), ct);
+
+        return Result.Success(new SavePileResultDto(existingPile.PileId));
+    }
+
+    private static List<PileConsultationMessage>? MapConsultationMessages(
+        List<PileConsultationMessageDto>? messages)
+    {
+        if (messages is null)
+            return null;
+
+        return messages
+            .Select(m => new PileConsultationMessage(
+                m.Role,
+                m.Content,
+                m.CreatedAtUtc,
+                m.Provider,
+                m.Citations?.Select(c => new PileCitationSnapshot(
+                    c.DocumentId,
+                    c.Title,
+                    c.PageNumber,
+                    c.SectionHeading,
+                    c.Score,
+                    c.Excerpt)).ToList()))
+            .ToList();
     }
 }

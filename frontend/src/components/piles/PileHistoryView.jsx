@@ -3,18 +3,23 @@ import { useNavigate } from "react-router-dom";
 import { Loader2, ChevronLeft, ChevronRight } from "lucide-react";
 import { motion as Motion, AnimatePresence } from "framer-motion";
 import usePileHistoryStore from "../../stores/usePileHistoryStore";
+import useLocaleStore from "../../stores/localeStore";
+import { t } from "../../i18n/translations";
 
-const ITEMS_PER_PAGE = 5;
+const ITEMS_PER_PAGE = 8;
 const RITUAL_EASE = [0.22, 1, 0.36, 1];
 
 export default function PileHistoryView({
   basePath = "/piles",
-  title = "Reading History",
-  subtitle = "Chronological record of your saved draws",
+  title = undefined,
+  subtitle = undefined,
 }) {
   const navigate = useNavigate();
+  const locale = useLocaleStore((state) => state.locale);
   const { piles, totalPages, isLoading, error, fetchPiles, deletePile } =
     usePileHistoryStore();
+  const resolvedTitle = title || t(locale, "piles.title");
+  const resolvedSubtitle = subtitle || t(locale, "piles.subtitle");
 
   const [currentPage, setCurrentPage] = useState(1);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
@@ -66,7 +71,9 @@ export default function PileHistoryView({
 
   const formatDate = (dateString) => {
     const date = new Date(dateString);
-    return date.toLocaleDateString("en-US", {
+    const intlLocale =
+      locale === "zh-TW" ? "zh-TW" : locale === "vi" ? "vi-VN" : "en-US";
+    return date.toLocaleDateString(intlLocale, {
       year: "numeric",
       month: "short",
       day: "numeric",
@@ -75,135 +82,167 @@ export default function PileHistoryView({
     });
   };
 
+  const formatSpreadSummary = (pile) => {
+    const totalCards = pile.pile_contents?.length || 0;
+    const cardUnit =
+      totalCards === 1
+        ? t(locale, "piles.cardSingular")
+        : t(locale, "piles.cardPlural");
+    const clarifierCount = (pile.pile_contents || []).filter(
+      (c) => c.is_clarifier || c.isClarifier,
+    ).length;
+    const clarifierSuffix =
+      clarifierCount > 0
+        ? ` (${t(
+            locale,
+            clarifierCount === 1
+              ? "piles.clarifierOne"
+              : "piles.clarifierMany",
+            { count: clarifierCount },
+          )})`
+        : "";
+    return `${totalCards} ${cardUnit}${clarifierSuffix}`;
+  };
+
   return (
-    <div className="p-4 md:p-8 max-w-6xl mx-auto font-sans text-[#EDE7DC] w-full space-y-6">
-      <header className="pb-5 border-b border-white/[0.08]">
-        <h1 className="font-display text-2xl sm:text-3xl tracking-[0.06em] uppercase text-[#F7F3EB]">
-          {title}
+    <div className="w-full font-sans text-ink">
+      <header className="px-4 sm:px-6 lg:px-8 py-6 border-b border-ink/10">
+        <h1 className="font-serif text-3xl sm:text-4xl font-normal tracking-[-0.015em] text-ink">
+          {resolvedTitle}
         </h1>
-        <p className="text-sm text-[#9E9689] mt-1">{subtitle}</p>
+        <p className="text-sm text-umber mt-1">{resolvedSubtitle}</p>
       </header>
 
-      <div className="relative rounded-sm border border-white/[0.08] bg-[#131217] overflow-hidden">
+      <div className="relative w-full">
         {isLoading && piles && piles.length > 0 && (
-          <div className="absolute inset-0 z-10 flex items-center justify-center bg-black/60">
-            <Loader2
-              className="animate-spin text-[#C5A059]"
-              size={26}
-              strokeWidth={1.7}
-            />
+          <div className="absolute inset-0 z-10 flex items-center justify-center bg-canvas/75">
+            <Loader2 className="animate-spin text-ink" size={24} strokeWidth={1.7} />
           </div>
         )}
 
         {isLoading && (!piles || piles.length === 0) ? (
-          <div className="py-20 flex flex-col items-center justify-center gap-3">
-            <Loader2
-              className="animate-spin text-[#C5A059]"
-              size={26}
-              strokeWidth={1.7}
-            />
-            <p className="text-xs text-[#9E9689]">Loading readings…</p>
+          <div className="py-24 flex flex-col items-center justify-center gap-3">
+            <Loader2 className="animate-spin text-ink" size={24} strokeWidth={1.7} />
+            <p className="text-xs text-umber">{t(locale, "piles.loadingList")}</p>
           </div>
         ) : error ? (
-          <div className="py-16 px-6 flex flex-col items-center justify-center text-center">
-            <p className="text-sm text-[#F2DCD8]">{error}</p>
+          <div className="py-20 px-6 flex flex-col items-center justify-center text-center">
+            <p className="text-sm text-carmine">{error}</p>
             <button
               type="button"
               onClick={() => fetchPiles(currentPage, ITEMS_PER_PAGE)}
-              className="mt-4 px-4 py-2 rounded-sm border border-white/[0.12] bg-[#1A1821] text-xs font-medium text-[#F5F0E6] hover:border-[#C5A059] transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#C5A059]"
+              className="mt-4 px-4 py-2 border border-ink/20 bg-surface text-xs font-medium text-ink hover:bg-ink hover:text-canvas transition-colors"
             >
-              Retry
+              {t(locale, "piles.retry")}
             </button>
           </div>
         ) : !piles || piles.length === 0 ? (
-          <div className="py-16 px-6 text-center text-sm text-[#9E9689]">
-            No readings recorded yet. Draw and save a spread in the Reading Room to build your history.
+          <div className="py-20 px-6 text-center text-sm text-umber">
+            {t(locale, "piles.emptyState")}
           </div>
         ) : (
           <>
-            {/* Mobile Compact List */}
-            <div className="block md:hidden divide-y divide-white/[0.07]">
+            {/* Mobile List */}
+            <div className="block md:hidden divide-y divide-ink/10 border-b border-ink/10">
               {piles.map((pile) => (
-                <div key={pile.pile_id} className="p-4 space-y-3">
+                <div key={pile.pile_id} className="px-4 py-4 space-y-2.5">
                   <div className="flex items-start justify-between gap-3">
                     <div>
-                      <div className="font-mono text-xs text-[#DFC285] tabular-nums">
+                      <div className="font-mono text-xs font-medium text-ink tabular-nums">
                         #{pile.pile_id.split("-")[0]}
                       </div>
-                      <p className="font-mono text-xs text-[#9E9689] mt-1 tabular-nums">
+                      <p className="font-mono text-xs text-umber mt-1 tabular-nums">
                         {formatDate(pile.drawn_at)}
                       </p>
                     </div>
-                    <span className="font-mono text-xs text-[#CFC7BA] tabular-nums">
-                      {pile.pile_contents?.length || 0} card
-                      {pile.pile_contents?.length !== 1 ? "s" : ""}
+                    <span className="font-mono text-xs text-umber tabular-nums text-right">
+                      {formatSpreadSummary(pile)}
+                      {pile.has_consultation && (
+                        <span className="text-bronze">
+                          {" "}
+                          · {t(locale, "piles.aiReading")}
+                        </span>
+                      )}
                     </span>
                   </div>
-                  <div className="flex justify-end gap-3 pt-2 border-t border-white/[0.06]">
+                  <div className="flex justify-end gap-4 pt-1">
                     <button
                       type="button"
                       onClick={() => handleViewPile(pile)}
-                      className="text-xs font-medium text-[#DFC285] hover:text-[#F7F3EB] transition-colors rounded-sm px-2 py-1 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#C5A059]"
+                      className="text-xs font-medium text-ink hover:text-bronze transition-colors"
                       aria-label={`View reading ${pile.pile_id.split("-")[0]}`}
                     >
-                      Open
+                      {t(locale, "piles.open")}
                     </button>
                     <button
                       type="button"
                       onClick={() => triggerDeleteRequest(pile)}
-                      className="text-xs font-medium text-[#E4B8B0] hover:text-[#F7F3EB] transition-colors rounded-sm px-2 py-1 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#C5A059]"
+                      className="text-xs font-medium text-carmine hover:opacity-75 transition-opacity"
                       aria-label={`Delete reading ${pile.pile_id.split("-")[0]}`}
                     >
-                      Delete
+                      {t(locale, "piles.delete")}
                     </button>
                   </div>
                 </div>
               ))}
             </div>
 
-            {/* Desktop Table */}
+            {/* Flush Desktop Ledger Table */}
             <table className="hidden md:table w-full text-left border-collapse">
-              <thead className="border-b border-white/[0.08] bg-[#17161D] text-xs font-medium text-[#9E9689]">
+              <thead className="border-b border-ink/10 text-[11px] font-mono uppercase tracking-[0.12em] text-umber">
                 <tr>
-                  <th className="px-6 py-3.5">Reading ID</th>
-                  <th className="px-6 py-3.5">Recorded At</th>
-                  <th className="px-6 py-3.5">Spread Size</th>
-                  <th className="px-6 py-3.5 text-right">Actions</th>
+                  <th className="px-6 lg:px-8 py-3.5 font-medium">
+                    {t(locale, "piles.readingId")}
+                  </th>
+                  <th className="px-6 lg:px-8 py-3.5 font-medium">
+                    {t(locale, "piles.recordedAt")}
+                  </th>
+                  <th className="px-6 lg:px-8 py-3.5 font-medium">
+                    {t(locale, "piles.spreadSize")}
+                  </th>
+                  <th className="px-6 lg:px-8 py-3.5 font-medium text-right">
+                    {t(locale, "piles.actions")}
+                  </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-white/[0.06] text-sm">
+              <tbody className="divide-y divide-ink/08 text-sm">
                 {piles.map((pile) => (
                   <tr
                     key={pile.pile_id}
-                    className="hover:bg-white/[0.025] transition-colors"
+                    className="hover:bg-stone/60 transition-colors"
                   >
-                    <td className="px-6 py-3.5 font-mono text-xs text-[#DFC285] tabular-nums">
+                    <td className="px-6 lg:px-8 py-4 font-mono text-xs font-medium text-ink tabular-nums">
                       #{pile.pile_id.split("-")[0]}
                     </td>
-                    <td className="px-6 py-3.5 font-mono text-xs text-[#CFC7BA] tabular-nums">
+                    <td className="px-6 lg:px-8 py-4 font-mono text-xs text-umber tabular-nums">
                       {formatDate(pile.drawn_at)}
                     </td>
-                    <td className="px-6 py-3.5 font-mono text-xs text-[#CFC7BA] tabular-nums">
-                      {pile.pile_contents?.length || 0} card
-                      {pile.pile_contents?.length !== 1 ? "s" : ""}
+                    <td className="px-6 lg:px-8 py-4 font-mono text-xs text-umber tabular-nums">
+                      {formatSpreadSummary(pile)}
+                      {pile.has_consultation && (
+                        <span className="text-bronze">
+                          {" "}
+                          · {t(locale, "piles.aiReading")}
+                        </span>
+                      )}
                     </td>
-                    <td className="px-6 py-3.5 text-right">
-                      <div className="flex justify-end gap-4">
+                    <td className="px-6 lg:px-8 py-4 text-right">
+                      <div className="flex justify-end gap-5">
                         <button
                           type="button"
                           onClick={() => handleViewPile(pile)}
-                          className="text-xs font-medium text-[#DFC285] hover:text-[#F7F3EB] transition-colors rounded-sm px-1.5 py-1 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#C5A059]"
+                          className="text-xs font-medium text-ink hover:text-bronze transition-colors"
                           aria-label={`View reading ${pile.pile_id.split("-")[0]}`}
                         >
-                          Open
+                          {t(locale, "piles.open")}
                         </button>
                         <button
                           type="button"
                           onClick={() => triggerDeleteRequest(pile)}
-                          className="text-xs font-medium text-[#9E9689] hover:text-[#E4B8B0] transition-colors rounded-sm px-1.5 py-1 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#C5A059]"
+                          className="text-xs font-medium text-umber hover:text-carmine transition-colors"
                           aria-label={`Delete reading ${pile.pile_id.split("-")[0]}`}
                         >
-                          Delete
+                          {t(locale, "piles.delete")}
                         </button>
                       </div>
                     </td>
@@ -213,9 +252,12 @@ export default function PileHistoryView({
             </table>
 
             {totalPages > 1 && (
-              <div className="flex items-center justify-between px-4 md:px-6 py-3.5 border-t border-white/[0.08] bg-[#17161D]">
-                <span className="font-mono text-xs text-[#9E9689] tabular-nums">
-                  Page {currentPage} of {totalPages}
+              <div className="flex items-center justify-between px-4 sm:px-6 lg:px-8 py-3.5 border-t border-ink/10">
+                <span className="font-mono text-xs text-umber tabular-nums">
+                  {t(locale, "piles.pageOf", {
+                    current: currentPage,
+                    total: totalPages,
+                  })}
                 </span>
                 <div className="flex gap-1.5">
                   <button
@@ -223,7 +265,7 @@ export default function PileHistoryView({
                     aria-label="Previous page"
                     onClick={goPrevious}
                     disabled={currentPage === 1 || isLoading}
-                    className="p-2 rounded-sm border border-white/[0.1] bg-[#131217] text-[#9E9689] hover:text-[#F5F0E6] hover:border-[#C5A059]/60 disabled:opacity-35 disabled:cursor-not-allowed transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#C5A059]"
+                    className="p-2 border border-ink/15 bg-surface text-ink hover:bg-stone disabled:opacity-35 disabled:cursor-not-allowed transition-colors"
                   >
                     <ChevronLeft size={15} />
                   </button>
@@ -232,7 +274,7 @@ export default function PileHistoryView({
                     aria-label="Next page"
                     onClick={goNext}
                     disabled={currentPage === totalPages || isLoading}
-                    className="p-2 rounded-sm border border-white/[0.1] bg-[#131217] text-[#9E9689] hover:text-[#F5F0E6] hover:border-[#C5A059]/60 disabled:opacity-35 disabled:cursor-not-allowed transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#C5A059]"
+                    className="p-2 border border-ink/15 bg-surface text-ink hover:bg-stone disabled:opacity-35 disabled:cursor-not-allowed transition-colors"
                   >
                     <ChevronRight size={15} />
                   </button>
@@ -246,30 +288,30 @@ export default function PileHistoryView({
       <AnimatePresence>
         {isDeleteModalOpen && (
           <div
-            className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/75 overscroll-contain"
+            className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/45 dark:bg-black/70 backdrop-blur-xs overscroll-contain"
             onClick={() => !isSubmitting && setIsDeleteModalOpen(false)}
           >
             <Motion.div
               role="dialog"
               aria-modal="true"
               aria-labelledby="delete-reading-title"
-              initial={{ opacity: 0, scale: 0.97, y: 6 }}
+              initial={{ opacity: 0, scale: 0.98, y: 6 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.97, y: 6 }}
-              transition={{ duration: 0.2, ease: RITUAL_EASE }}
+              exit={{ opacity: 0, scale: 0.98, y: 6 }}
+              transition={{ duration: 0.18, ease: RITUAL_EASE }}
               style={{ overscrollBehavior: "contain" }}
               onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-sm rounded-sm border border-[#C5A059]/25 bg-[#131218] p-6 space-y-4 shadow-2xl"
+              className="w-full max-w-sm border border-ink/15 bg-canvas p-6 space-y-4 shadow-2xl"
             >
               <div>
                 <h2
                   id="delete-reading-title"
-                  className="text-base font-semibold text-[#F7F3EB]"
+                  className="font-serif text-xl font-medium text-ink"
                 >
-                  Delete reading?
+                  {t(locale, "piles.deleteTitle")}
                 </h2>
-                <p className="text-xs text-[#9E9689] mt-0.5">
-                  This reading record will be permanently removed from your saved history.
+                <p className="text-xs text-umber mt-1 leading-relaxed">
+                  {t(locale, "piles.deleteDesc")}
                 </p>
               </div>
 
@@ -278,17 +320,19 @@ export default function PileHistoryView({
                   type="button"
                   onClick={() => setIsDeleteModalOpen(false)}
                   disabled={isSubmitting}
-                  className="rounded-sm border border-white/[0.12] bg-[#1A1821] px-4 py-2 text-xs font-medium text-[#CFC7BA] hover:text-[#F5F0E6] transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#C5A059]"
+                  className="border border-ink/18 bg-surface px-4 py-2 text-xs font-medium text-ink hover:bg-stone transition-colors"
                 >
-                  Cancel
+                  {t(locale, "piles.cancel")}
                 </button>
                 <button
                   type="button"
                   onClick={confirmDelete}
                   disabled={isSubmitting}
-                  className="rounded-sm border border-[#8B3A32] bg-[#5E1914] hover:bg-[#74211B] px-4 py-2 text-xs font-medium text-[#F5F0E6] transition-colors disabled:opacity-50 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#C5A059]"
+                  className="bg-danger-bg hover:bg-danger-hover px-4 py-2 text-xs font-medium text-white transition-colors disabled:opacity-50"
                 >
-                  {isSubmitting ? "Removing…" : "Delete Reading"}
+                  {isSubmitting
+                    ? t(locale, "piles.removing")
+                    : t(locale, "piles.deleteConfirm")}
                 </button>
               </div>
             </Motion.div>

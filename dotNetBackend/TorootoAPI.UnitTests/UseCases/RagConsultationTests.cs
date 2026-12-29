@@ -73,11 +73,17 @@ public sealed class RagConsultationTests
             "Career?"));
         Assert.False(duplicateCardSpread.IsValid);
 
-        var thirteenCards = Enumerable.Range(0, 13)
+        var fifteenCards = Enumerable.Range(0, 15)
             .Select(i => new SpreadCardInputDto(Guid.NewGuid(), false, i))
             .ToList();
-        var tooManyCards = await SpreadValidator.ValidateAsync(new InterpretSpreadRequestDto(null, thirteenCards, null));
-        Assert.False(tooManyCards.IsValid);
+        var allowedLargeSpread = await SpreadValidator.ValidateAsync(new InterpretSpreadRequestDto(null, fifteenCards, null));
+        Assert.True(allowedLargeSpread.IsValid);
+
+        var seventyNineCards = Enumerable.Range(0, 79)
+            .Select(i => new SpreadCardInputDto(Guid.NewGuid(), false, i))
+            .ToList();
+        var overFullDeck = await SpreadValidator.ValidateAsync(new InterpretSpreadRequestDto(null, seventyNineCards, null));
+        Assert.False(overFullDeck.IsValid);
 
         var validSpread = await SpreadValidator.ValidateAsync(new InterpretSpreadRequestDto(
             null,
@@ -707,9 +713,9 @@ public sealed class RagConsultationTests
         await CollectEventsAsync(spreadRes.Value);
 
         Assert.NotNull(capturedSpreadPrompt);
-        Assert.Contains("strictly in that same language", capturedSpreadPrompt!.SystemPrompt);
-        Assert.Contains("If <user_question> is in English", capturedSpreadPrompt.SystemPrompt);
+        Assert.Contains("Follow <output_language> strictly", capturedSpreadPrompt!.SystemPrompt);
         Assert.DoesNotContain("Vietnamese", capturedSpreadPrompt.SystemPrompt);
+        Assert.DoesNotContain("Chinese", capturedSpreadPrompt.SystemPrompt);
         Assert.Contains("<response_format>", capturedSpreadPrompt.UserPrompt);
         Assert.Contains("<output_language>Vietnamese</output_language>", capturedSpreadPrompt.UserPrompt);
 
@@ -730,7 +736,26 @@ public sealed class RagConsultationTests
         await CollectEventsAsync(unaccentedSpreadRes.Value);
         Assert.Contains("<output_language>Vietnamese</output_language>", capturedSpreadPrompt!.UserPrompt);
 
-        // English inquiries must NEVER contain "Vietnamese" anywhere in SystemPrompt or UserPrompt
+        // Traditional Chinese (zh-TW) via CJK query and via explicit Locale on empty question
+        capturedSpreadPrompt = null;
+        var zhSpreadRes = await sut.PrepareSpreadInterpretationAsync(
+            userId,
+            "hashed-ip",
+            new InterpretSpreadRequestDto(null, [new SpreadCardInputDto(card.CardId, false, 0)], "這張牌對我的工作有什麼啟示？"));
+        Assert.True(zhSpreadRes.IsSuccess);
+        await CollectEventsAsync(zhSpreadRes.Value);
+        Assert.Contains("<output_language>Traditional Chinese (繁體中文, zh-TW)</output_language>", capturedSpreadPrompt!.UserPrompt);
+
+        capturedSpreadPrompt = null;
+        var zhLocaleEmptyRes = await sut.PrepareSpreadInterpretationAsync(
+            userId,
+            "hashed-ip",
+            new InterpretSpreadRequestDto(null, [new SpreadCardInputDto(card.CardId, false, 0)], null, Locale: "zh-TW"));
+        Assert.True(zhLocaleEmptyRes.IsSuccess);
+        await CollectEventsAsync(zhLocaleEmptyRes.Value);
+        Assert.Contains("<output_language>Traditional Chinese (繁體中文, zh-TW)</output_language>", capturedSpreadPrompt!.UserPrompt);
+
+        // English inquiries must NEVER contain "Vietnamese" or "Chinese" anywhere in SystemPrompt or UserPrompt
         capturedSpreadPrompt = null;
         var engSpreadRes = await sut.PrepareSpreadInterpretationAsync(
             userId,
@@ -740,6 +765,8 @@ public sealed class RagConsultationTests
         await CollectEventsAsync(engSpreadRes.Value);
         Assert.DoesNotContain("Vietnamese", capturedSpreadPrompt!.SystemPrompt);
         Assert.DoesNotContain("Vietnamese", capturedSpreadPrompt.UserPrompt);
+        Assert.DoesNotContain("Chinese", capturedSpreadPrompt.SystemPrompt);
+        Assert.DoesNotContain("Chinese", capturedSpreadPrompt.UserPrompt);
 
         const string vietGuideQuestion = "Làm sao để lưu trải bài trong Torooto?";
         var guideRes = await sut.PrepareUserGuidanceAsync(
@@ -750,10 +777,9 @@ public sealed class RagConsultationTests
         await CollectEventsAsync(guideRes.Value);
 
         Assert.NotNull(capturedGuidePrompt);
-        Assert.Contains("strictly in that same language", capturedGuidePrompt!.SystemPrompt);
-        Assert.Contains("If <user_question> is in English", capturedGuidePrompt.SystemPrompt);
-        Assert.Contains("even when <retrieved_pdf_excerpts> are in English", capturedGuidePrompt.SystemPrompt);
+        Assert.Contains("Follow <output_language> strictly", capturedGuidePrompt!.SystemPrompt);
         Assert.DoesNotContain("Vietnamese", capturedGuidePrompt.SystemPrompt);
+        Assert.DoesNotContain("Chinese", capturedGuidePrompt.SystemPrompt);
         Assert.Contains("<output_language>Vietnamese</output_language>", capturedGuidePrompt.UserPrompt);
 
         var guideStart = capturedGuidePrompt.UserPrompt.IndexOf("<user_question>", StringComparison.Ordinal);
@@ -771,6 +797,95 @@ public sealed class RagConsultationTests
         await CollectEventsAsync(engGuideRes.Value);
         Assert.DoesNotContain("Vietnamese", capturedGuidePrompt!.SystemPrompt);
         Assert.DoesNotContain("Vietnamese", capturedGuidePrompt.UserPrompt);
+        Assert.DoesNotContain("Chinese", capturedGuidePrompt.SystemPrompt);
+        Assert.DoesNotContain("Chinese", capturedGuidePrompt.UserPrompt);
+    }
+
+    [Fact]
+    public async Task PrepareSpreadInterpretationAsync_Injects_Sufficiency_Rules_And_DeltaFollowUp_Without_Language_Leak()
+    {
+        var now = DateTime.UtcNow;
+        var userId = Guid.NewGuid();
+        var deckId = Guid.NewGuid();
+        var moon = Card.Create(deckId, "XVIII - The Moon", "Major Arcana", 18);
+        var acePentacles = Card.Create(deckId, "Ace of Pentacles", "Pentacles", 1);
+
+        var policyRepo = new Mock<IRagPolicyRepository>();
+        policyRepo.Setup(r => r.GetActivePolicyAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(RagPolicySetting.CreateDefault(now));
+
+        var cardRepo = new Mock<ICardRepository>();
+        cardRepo.Setup(r => r.GetCardsByIdsAsync(It.IsAny<IReadOnlyCollection<Guid>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((IReadOnlyCollection<Guid> ids, CancellationToken _) =>
+                new[] { moon, acePentacles }.Where(c => ids.Contains(c.CardId)).ToList());
+
+        var quotaGuard = new Mock<IRagQuotaGuard>();
+        quotaGuard.Setup(q => q.TryReserveAsync(It.IsAny<RagQuotaActor>(), It.IsAny<RagPolicySetting>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new QuotaReservationResult(true, null, null, RemainingToday: 2, 0, now.Date.AddDays(1), "lock-ms2"));
+        quotaGuard.Setup(q => q.GetQuotaStatusAsync(It.IsAny<RagQuotaActor>(), It.IsAny<RagPolicySetting>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new RagQuotaStatusDto(true, 3, 1, 2, 30, 0, now.Date.AddDays(1), false, 300));
+
+        LlmGenerationRequest? capturedPrompt = null;
+        var llmRouter = new Mock<ILlmStreamingRouter>();
+        llmRouter.Setup(r => r.OpenStreamAsync(It.IsAny<LlmGenerationRequest>(), It.IsAny<RagPolicySetting>(), It.IsAny<CancellationToken>()))
+            .Callback<LlmGenerationRequest, RagPolicySetting, CancellationToken>((req, _, _) => capturedPrompt = req)
+            .ReturnsAsync(new LlmStreamAttempt(true, "Gemini", StreamTokens(["Grounded response."]), null));
+
+        var sut = BuildService(
+            policyRepo: policyRepo,
+            cardRepo: cardRepo,
+            quotaGuard: quotaGuard,
+            llmRouter: llmRouter);
+
+        // 1-card binary English choice -> 150-250 words + Path A / Path B advisor note
+        var binaryRes = await sut.PrepareSpreadInterpretationAsync(
+            userId,
+            "hashed-ip",
+            new InterpretSpreadRequestDto(
+                null,
+                [new SpreadCardInputDto(moon.CardId, false, 0)],
+                "Should I take the new job offer or stay?"));
+        Assert.True(binaryRes.IsSuccess);
+        await CollectEventsAsync(binaryRes.Value);
+
+        Assert.NotNull(capturedPrompt);
+        Assert.Contains("Answer First, Advise Second", capturedPrompt!.SystemPrompt);
+        Assert.Contains("<spread_diagnostics>", capturedPrompt.UserPrompt);
+        Assert.Contains("<agent_reading_rules>", capturedPrompt.UserPrompt);
+        Assert.Contains("<word_budget>120-220 words</word_budget>", capturedPrompt.UserPrompt);
+        Assert.Contains("<advisor_policy>AdvisorEvaluation:", capturedPrompt.UserPrompt);
+        Assert.Contains("Do NOT write an inline 'Advisor Note' or '+ Clarifier' line", capturedPrompt.UserPrompt);
+        Assert.DoesNotContain("Vietnamese", capturedPrompt.SystemPrompt);
+        Assert.DoesNotContain("Vietnamese", capturedPrompt.UserPrompt);
+        Assert.DoesNotContain("Chinese", capturedPrompt.SystemPrompt);
+        Assert.DoesNotContain("Chinese", capturedPrompt.UserPrompt);
+
+        // Post-clarifier round 2 -> DeltaFollowUp, [CLARIFIER: Path A], suppresses extra proposals
+        capturedPrompt = null;
+        var deltaRes = await sut.PrepareSpreadInterpretationAsync(
+            userId,
+            "hashed-ip",
+            new InterpretSpreadRequestDto(
+                null,
+                [
+                    new SpreadCardInputDto(moon.CardId, false, 0),
+                    new SpreadCardInputDto(acePentacles.CardId, false, 1, IsClarifier: true, SlotLabel: "Path A")
+                ],
+                "Should I take the new job offer or stay?",
+                ClarifierRound: 2,
+                TurnNumber: 2));
+        Assert.True(deltaRes.IsSuccess);
+        await CollectEventsAsync(deltaRes.Value);
+
+        Assert.NotNull(capturedPrompt);
+        Assert.Contains("[CLARIFIER: Path A]", capturedPrompt!.UserPrompt);
+        Assert.Contains("DeltaFollowUp:", capturedPrompt.UserPrompt);
+        Assert.Contains("<word_budget>110-190 words</word_budget>", capturedPrompt.UserPrompt);
+        Assert.Contains("Do NOT suggest drawing extra clarifier cards.", capturedPrompt.UserPrompt);
+        Assert.DoesNotContain("Vietnamese", capturedPrompt.SystemPrompt);
+        Assert.DoesNotContain("Vietnamese", capturedPrompt.UserPrompt);
+        Assert.DoesNotContain("Chinese", capturedPrompt.SystemPrompt);
+        Assert.DoesNotContain("Chinese", capturedPrompt.UserPrompt);
     }
 
     private static RagConsultationService BuildService(

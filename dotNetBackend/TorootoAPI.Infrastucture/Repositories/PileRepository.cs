@@ -54,11 +54,32 @@ public sealed class PileRepository(TorootoDBContext context) : IPileRepository
             .FirstOrDefaultAsync(ct);
     }
 
+    public async Task<Pile?> GetPileForUpdateAsync(Guid pileId, Guid userId, CancellationToken ct = default)
+    {
+        return await context.Piles
+            .Where(p => p.PileId == pileId && p.UserId == userId)
+            .Include(p => p.PileContents.Where(pc => pc.IsDeleted != true))
+            .FirstOrDefaultAsync(ct);
+    }
+
     public async Task<Pile> CreatePileAsync(Pile pile, CancellationToken ct = default)
     {
         context.Piles.Add(pile);
         await context.SaveChangesAsync(ct);
         return pile;
+    }
+
+    public async Task UpdatePileAsync(
+        Pile pile,
+        IReadOnlyCollection<PileContent> newlyAddedContents,
+        CancellationToken ct = default)
+    {
+        if (newlyAddedContents.Count > 0)
+        {
+            context.PileContents.AddRange(newlyAddedContents);
+        }
+
+        await context.SaveChangesAsync(ct);
     }
 
     public async Task<Pile?> SoftDeletePileAsync(Guid pileId, Guid userId, CancellationToken ct = default)

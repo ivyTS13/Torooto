@@ -47,6 +47,9 @@ describe('pileStore (useDrawerStore)', () => {
       isLoading: false,
       error: null,
       isSaved: false,
+      clarifierRoundsUsed: 0,
+      savedPileId: null,
+      activeConsultationMessages: [],
     });
   });
 
@@ -160,6 +163,157 @@ describe('pileStore (useDrawerStore)', () => {
       ],
     });
     expect(useDrawerStore.getState().isSaved).toBe(true);
+    expect(useDrawerStore.getState().savedPileId).toBe('pile-999');
     expect(useDrawerStore.getState().isLoading).toBe(false);
+  });
+
+  it('appends unique clarifier cards in auto mode without clearing existing cards or flips', () => {
+    const deck = makeDeck(8);
+    useDrawerStore.setState({
+      fullDeck: deck,
+      numCards: 2,
+      drawMode: 'auto',
+      allowReversed: false,
+      drawnCards: [deck[0], deck[1]],
+      slotMeta: [
+        { isClarifier: false, slotLabel: null },
+        { isClarifier: false, slotLabel: null },
+      ],
+      flippedCards: { 'card-0': true },
+      isSaved: true,
+    });
+
+    const result = useDrawerStore.getState().appendClarifierCards({
+      count: 2,
+      slotLabels: ['Practical Action', 'Hidden Influence'],
+    });
+
+    const state = useDrawerStore.getState();
+    expect(result.added).toBe(2);
+    expect(state.drawnCards).toHaveLength(4);
+    expect(state.drawnCards[0].card_id).toBe('card-0');
+    expect(state.drawnCards[1].card_id).toBe('card-1');
+    expect(new Set(state.drawnCards.map((c) => c.card_id)).size).toBe(4);
+    expect(state.flippedCards['card-0']).toBe(true);
+    expect(state.flippedCards[state.drawnCards[2].card_id]).toBe(true);
+    expect(state.drawnCards[2].isClarifier).toBe(true);
+    expect(state.drawnCards[2].slotLabel).toBe('Practical Action');
+    expect(state.drawnCards[3].slotLabel).toBe('Hidden Influence');
+    expect(state.clarifierRoundsUsed).toBe(1);
+    expect(state.isSaved).toBe(false);
+  });
+
+  it('appends empty clarifier slot in manual mode and tags the picked card as revealed clarifier', () => {
+    const deck = makeDeck(5);
+    useDrawerStore.setState({
+      fullDeck: deck,
+      numCards: 1,
+      drawMode: 'manual',
+      allowReversed: false,
+      drawnCards: [deck[0]],
+      slotMeta: [{ isClarifier: false, slotLabel: null }],
+      flippedCards: { 'card-0': true },
+    });
+
+    const result = useDrawerStore.getState().appendClarifierCards({
+      count: 1,
+      slotLabels: ['Outcome Check'],
+    });
+    expect(result.added).toBe(1);
+    expect(useDrawerStore.getState().drawnCards).toHaveLength(2);
+    expect(useDrawerStore.getState().drawnCards[1]).toBeNull();
+    expect(useDrawerStore.getState().slotMeta[1]).toEqual({
+      isClarifier: true,
+      slotLabel: 'Outcome Check',
+    });
+    expect(useDrawerStore.getState().availableCards.some((c) => c.card_id === 'card-0')).toBe(false);
+
+    const pick = useDrawerStore.getState().availableCards[0];
+    useDrawerStore.getState().pickManualCard(pick);
+
+    const picked = useDrawerStore.getState().drawnCards[1];
+    expect(picked.card_id).toBe(pick.card_id);
+    expect(picked.isClarifier).toBe(true);
+    expect(picked.slotLabel).toBe('Outcome Check');
+    expect(useDrawerStore.getState().flippedCards[pick.card_id]).toBe(true);
+  });
+
+  it('allows appending clarifiers past 12 cards until available deck is exhausted', () => {
+    const deck = makeDeck(14);
+    useDrawerStore.setState({
+      fullDeck: deck,
+      numCards: 10,
+      drawMode: 'auto',
+      allowReversed: false,
+      drawnCards: deck.slice(0, 12),
+      slotMeta: Array.from({ length: 12 }, () => ({ isClarifier: false, slotLabel: null })),
+    });
+
+    const result = useDrawerStore.getState().appendClarifierCards({ count: 3 });
+    expect(result.added).toBe(2);
+    expect(useDrawerStore.getState().drawnCards).toHaveLength(14);
+
+    const blocked = useDrawerStore.getState().appendClarifierCards({ count: 1 });
+    expect(blocked.added).toBe(0);
+    expect(useDrawerStore.getState().drawnCards).toHaveLength(14);
+  });
+
+  it('updates saved pile in-place with pile_id, clarifier labels, and consultation_messages', async () => {
+    api.post.mockResolvedValueOnce({ pile_id: 'pile-existing-1' });
+    api.put.mockResolvedValueOnce({ pile_id: 'pile-existing-1' });
+
+    useDrawerStore.setState({
+      savedPileId: 'pile-existing-1',
+      isSaved: false,
+      drawnCards: [
+        { card_id: 'c-1', card_name: 'The Fool', isReversed: false },
+        {
+          card_id: 'c-2',
+          card_name: 'The Chariot',
+          isReversed: true,
+          isClarifier: true,
+          slotLabel: 'Path A',
+        },
+      ],
+      slotMeta: [
+        { isClarifier: false, slotLabel: null },
+        { isClarifier: true, slotLabel: 'Path A' },
+      ],
+      activeConsultationMessages: [
+        { role: 'user', content: 'Which path fits better?' },
+        { role: 'assistant', content: 'Path A brings focused momentum.', provider: 'Gemini' },
+      ],
+    });
+
+    await useDrawerStore.getState().savePile();
+
+    expect(api.post).toHaveBeenCalledWith('/piles/save-fe-pile', {
+      pile_id: 'pile-existing-1',
+      cards: [
+        { card_id: 'c-1', reversed_card: false, position: 0 },
+        {
+          card_id: 'c-2',
+          reversed_card: true,
+          position: 1,
+          is_clarifier: true,
+          slot_label: 'Path A',
+        },
+      ],
+      consultation_messages: [
+        { role: 'user', content: 'Which path fits better?' },
+        { role: 'assistant', content: 'Path A brings focused momentum.', provider: 'Gemini' },
+      ],
+    });
+
+    const nextTranscript = [
+      { role: 'user', content: 'Which path fits better?' },
+      { role: 'assistant', content: 'Path A brings focused momentum.', provider: 'Gemini' },
+      { role: 'user', content: 'Any watchpoints?' },
+    ];
+    await useDrawerStore.getState().syncSavedPileConsultation(nextTranscript);
+
+    expect(api.put).toHaveBeenCalledWith('/piles/pile-existing-1/consultation', {
+      consultation_messages: nextTranscript,
+    });
   });
 });

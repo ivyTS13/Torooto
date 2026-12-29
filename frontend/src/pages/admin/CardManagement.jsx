@@ -4,6 +4,8 @@ import { motion as Motion, AnimatePresence } from "framer-motion";
 import { Loader2, X, ChevronLeft } from "lucide-react";
 import useCardStore from "../../stores/cardStore";
 import useDeckStore from "../../stores/deckStore";
+import useLocaleStore from "../../stores/localeStore";
+import { getLocalizedCard, t } from "../../i18n/translations";
 import { toRomanNumeral } from "../../utils/romanNumerals";
 
 const RITUAL_EASE = [0.22, 1, 0.36, 1];
@@ -11,6 +13,7 @@ const RITUAL_EASE = [0.22, 1, 0.36, 1];
 export default function CardManagement() {
   const { deckId } = useParams();
   const navigate = useNavigate();
+  const locale = useLocaleStore((state) => state.locale);
   const toastTimerRef = useRef(null);
   const {
     cards,
@@ -112,6 +115,7 @@ export default function CardManagement() {
       card_suit: formData.card_suit,
       card_position: parseInt(formData.card_position, 10),
       card_metadata: {
+        ...(selectedCard?.card_metadata || {}),
         upright_meaning: formData.upright_meaning,
         reversed_meaning: formData.reversed_meaning,
         upright_keywords: formData.upright_keywords,
@@ -125,7 +129,11 @@ export default function CardManagement() {
     setIsSubmitting(false);
     if (result.success) {
       setActiveModal(null);
-      showSuccess(selectedCard ? "Card updated" : "Card added");
+      showSuccess(
+        selectedCard
+          ? t(locale, "adminCards.updatedToast")
+          : t(locale, "adminCards.addedToast"),
+      );
     }
   };
 
@@ -135,7 +143,7 @@ export default function CardManagement() {
     setIsSubmitting(false);
     if (result.success) {
       setActiveModal(null);
-      showSuccess("Card moved to archive");
+      showSuccess(t(locale, "adminCards.archivedToast"));
     }
   };
 
@@ -168,45 +176,49 @@ export default function CardManagement() {
     const result = await updateCardImage(cardId, file);
     setIsSubmitting(false);
     if (result.success) {
-      showSuccess("Card artwork updated");
+      showSuccess(t(locale, "adminCards.artworkToast"));
     }
   };
 
+  const localizedSelected = selectedCard
+    ? getLocalizedCard(selectedCard, locale)
+    : null;
+
   return (
-    <div className="max-w-7xl mx-auto p-2 sm:p-4 lg:p-6 font-sans text-[#EDE7DC] space-y-6">
-      <header className="flex flex-col md:flex-row justify-between items-start md:items-end pb-5 border-b border-white/[0.08] gap-4">
+    <div className="w-full font-sans text-ink">
+      <header className="flex flex-col md:flex-row justify-between items-start md:items-end px-5 sm:px-6 lg:px-8 py-5 border-b border-ink/10 gap-4">
         <div className="space-y-1">
           <button
             type="button"
             onClick={() => navigate("/admin/decks")}
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-[#9E9689] hover:text-[#DFC285] transition-colors rounded py-0.5 mb-1 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#C5A059]"
+            className="inline-flex items-center gap-1 text-xs font-medium text-umber hover:text-ink transition-colors mb-1"
           >
-            <ChevronLeft size={15} />
-            <span>Back to Decks</span>
+            <ChevronLeft size={14} />
+            <span>{t(locale, "adminCards.backToDecks")}</span>
           </button>
-          <h1 className="font-display text-2xl sm:text-3xl tracking-[0.06em] uppercase text-[#F7F3EB]">
-            {currentDeck?.deck_name || "Card Registry"}
+          <h1 className="font-serif text-3xl font-normal text-ink">
+            {currentDeck?.deck_name || t(locale, "adminCards.fallbackTitle")}
           </h1>
-          <p className="text-sm text-[#9E9689]">
-            Manage card artwork, correspondence metadata, and interpretations.
+          <p className="text-sm text-umber">
+            {t(locale, "adminCards.subtitle")}
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5 w-full md:w-auto">
+        <div className="flex flex-wrap items-center gap-2 w-full md:w-auto">
           <button
             type="button"
             onClick={() => handleOpenForm("add")}
-            className="px-4 py-2 rounded-sm bg-[#C5A059] hover:bg-[#D2B06B] text-[#0B0A0E] text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E8E2D5]"
+            className="px-4 py-2 bg-ink hover:bg-ink-hover text-canvas text-xs font-medium transition-colors"
           >
-            Add Card
+            {t(locale, "adminCards.addCard")}
           </button>
 
-          <label className="px-3.5 py-2 rounded-sm border border-white/[0.12] bg-[#131217] hover:border-[#C5A059]/60 cursor-pointer text-xs font-medium text-[#F5F0E6] transition-colors focus-within:ring-1 focus-within:ring-[#C5A059]">
-            <span>Import CSV</span>
+          <label className="px-3.5 py-2 border border-ink/18 bg-surface hover:bg-stone cursor-pointer text-xs font-medium text-ink transition-colors">
+            <span>{t(locale, "adminCards.importCsv")}</span>
             <input
               type="file"
               accept=".csv"
-              aria-label="Import cards CSV file"
+              aria-label={t(locale, "adminCards.importCsvAria")}
               onChange={(e) => {
                 const file = e.target.files?.[0];
                 if (file) uploadCards(deckId, file);
@@ -219,115 +231,123 @@ export default function CardManagement() {
           <button
             type="button"
             onClick={downloadExampleCsv}
-            aria-label="Download sample CSV template"
-            className="px-3 py-2 rounded-sm border border-white/[0.12] bg-[#131217] text-xs font-medium text-[#9E9689] hover:text-[#DFC285] hover:border-[#C5A059]/60 transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#C5A059]"
+            aria-label={t(locale, "adminCards.csvTemplateAria")}
+            className="px-3 py-2 border border-ink/18 bg-surface text-xs font-medium text-umber hover:text-ink hover:bg-stone transition-colors"
           >
-            CSV Template
+            {t(locale, "adminCards.csvTemplate")}
           </button>
         </div>
       </header>
 
-      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-3.5 sm:gap-4">
-        <AnimatePresence>
-          {cards.map((card) => (
-            <Motion.article
-              layout
-              key={card.card_id}
-              className="group relative rounded-sm border border-white/[0.08] bg-[#131217] overflow-hidden hover:border-[#C5A059]/55 transition-colors flex flex-col p-1.5"
-            >
-              <div className="relative aspect-[3/5] w-full overflow-hidden rounded-[2px] border border-white/[0.08] bg-[#0B0A0E]">
-                {card.image_url ? (
-                  <img
-                    src={card.image_url}
-                    alt={card.card_name}
-                    width={300}
-                    height={500}
-                    loading="lazy"
-                    decoding="async"
-                    className="w-full h-full object-cover"
-                  />
-                ) : (
-                  <div className="flex h-full w-full flex-col items-center justify-center p-4 text-center bg-[#18161F]">
-                    <span className="font-mono text-sm text-[#C5A059]">
-                      {toRomanNumeral(card.card_position ?? 0)}
-                    </span>
-                  </div>
-                )}
-              </div>
+      <div className="px-5 sm:px-6 lg:px-8 py-6">
+        <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 xl:grid-cols-7 2xl:grid-cols-8 gap-x-4 gap-y-6">
+          <AnimatePresence>
+            {cards.map((card) => {
+              const displayName =
+                locale !== "en"
+                  ? getLocalizedCard(card, locale)?.cardName || card.card_name
+                  : card.card_name;
+              return (
+              <Motion.article
+                layout
+                key={card.card_id}
+                className="group flex flex-col"
+              >
+                <div className="relative aspect-[3/5] w-full overflow-hidden border border-ink/12 bg-stone">
+                  {card.image_url ? (
+                    <img
+                      src={card.image_url}
+                      alt={displayName}
+                      width={300}
+                      height={500}
+                      loading="lazy"
+                      decoding="async"
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <div className="flex h-full w-full items-center justify-center">
+                      <span className="font-serif text-lg text-umber">
+                        {toRomanNumeral(card.card_position ?? 0)}
+                      </span>
+                    </div>
+                  )}
+                </div>
 
-              <div className="mt-1.5 px-1 pt-1">
-                <span className="block font-mono text-[10px] text-[#DFC285] truncate">
-                  {card.card_suit}
-                </span>
-                <h3 className="text-xs font-medium text-[#F5F0E6] truncate mt-0.5">
-                  {card.card_name}
-                </h3>
-              </div>
+                <div className="mt-2">
+                  <span className="block font-mono text-[10px] text-bronze truncate">
+                    {card.card_suit}
+                  </span>
+                  <h3 className="text-xs font-medium text-ink truncate mt-0.5">
+                    {displayName}
+                  </h3>
+                </div>
 
-              <div className="mt-2 pt-1.5 border-t border-white/[0.07] grid grid-cols-4 gap-1 text-[11px] font-medium">
-                <label
-                  title="Upload card artwork"
-                  className="flex items-center justify-center py-1 rounded-sm text-[#9E9689] hover:text-[#DFC285] hover:bg-white/[0.04] cursor-pointer transition-colors"
-                >
-                  <span>Art</span>
-                  <input
-                    type="file"
-                    className="sr-only"
-                    accept="image/*"
-                    aria-label={`Upload image for ${card.card_name}`}
-                    onChange={(e) => {
-                      const file = e.target.files?.[0];
-                      if (file) handleImageUpload(card.card_id, file);
-                      e.target.value = "";
+                <div className="mt-1.5 pt-1.5 border-t border-ink/10 flex items-center justify-between text-[11px] font-medium">
+                  <label
+                    title={t(locale, "adminCards.uploadArtTitle")}
+                    className="text-umber hover:text-ink cursor-pointer"
+                  >
+                    <span>{t(locale, "adminCards.art")}</span>
+                    <input
+                      type="file"
+                      className="sr-only"
+                      accept="image/*"
+                      aria-label={t(locale, "adminCards.uploadArtAria", {
+                        name: card.card_name,
+                      })}
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (file) handleImageUpload(card.card_id, file);
+                        e.target.value = "";
+                      }}
+                    />
+                  </label>
+                  <button
+                    type="button"
+                    aria-label={`${t(locale, "adminCards.view")} ${displayName}`}
+                    onClick={() => {
+                      setSelectedCard(card);
+                      setActiveModal("detail");
                     }}
-                  />
-                </label>
-                <button
-                  type="button"
-                  aria-label={`View ${card.card_name}`}
-                  onClick={() => {
-                    setSelectedCard(card);
-                    setActiveModal("detail");
-                  }}
-                  className="py-1 rounded-sm text-[#9E9689] hover:text-[#DFC285] hover:bg-white/[0.04] transition-colors"
-                >
-                  View
-                </button>
-                <button
-                  type="button"
-                  aria-label={`Edit ${card.card_name}`}
-                  onClick={() => handleOpenForm("edit", card)}
-                  className="py-1 rounded-sm text-[#9E9689] hover:text-[#F5F0E6] hover:bg-white/[0.04] transition-colors"
-                >
-                  Edit
-                </button>
-                <button
-                  type="button"
-                  aria-label={`Delete ${card.card_name}`}
-                  onClick={() => {
-                    setSelectedCard(card);
-                    setActiveModal("delete");
-                  }}
-                  className="py-1 rounded-sm text-[#9E9689] hover:text-[#E4B8B0] hover:bg-[#5E1914]/35 transition-colors"
-                >
-                  Del
-                </button>
-              </div>
-            </Motion.article>
-          ))}
-        </AnimatePresence>
-      </div>
-
-      {isLoading && cards.length === 0 && (
-        <div className="py-20 flex flex-col items-center gap-3">
-          <Loader2
-            className="animate-spin text-[#C5A059]"
-            size={26}
-            strokeWidth={1.7}
-          />
-          <p className="text-xs text-[#9E9689]">Loading cards…</p>
+                    className="text-umber hover:text-ink"
+                  >
+                    {t(locale, "adminCards.view")}
+                  </button>
+                  <button
+                    type="button"
+                    aria-label={`${t(locale, "adminCards.edit")} ${displayName}`}
+                    onClick={() => handleOpenForm("edit", card)}
+                    className="text-umber hover:text-ink"
+                  >
+                    {t(locale, "adminCards.edit")}
+                  </button>
+                  <button
+                    type="button"
+                    aria-label={`${t(locale, "adminCards.delete")} ${displayName}`}
+                    onClick={() => {
+                      setSelectedCard(card);
+                      setActiveModal("delete");
+                    }}
+                    className="text-umber hover:text-carmine"
+                  >
+                    {t(locale, "adminCards.del")}
+                  </button>
+                </div>
+              </Motion.article>
+              );
+            })}
+          </AnimatePresence>
         </div>
-      )}
+
+        {isLoading && cards.length === 0 && (
+          <div className="py-24 flex flex-col items-center gap-3">
+            <Loader2 className="animate-spin text-ink" size={24} strokeWidth={1.7} />
+            <p className="text-xs text-umber">
+              {t(locale, "adminCards.loading")}
+            </p>
+          </div>
+        )}
+      </div>
 
       {/* Toast Notifications */}
       <div
@@ -338,22 +358,22 @@ export default function CardManagement() {
           {error && (
             <Motion.div
               role="alert"
-              initial={{ opacity: 0, y: 12 }}
+              initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: 12 }}
-              className="rounded-sm border border-[#8B3A32] bg-[#241111] p-4 flex items-start justify-between gap-3 shadow-2xl"
+              exit={{ opacity: 0, y: 10 }}
+              className="border border-carmine/30 bg-surface p-4 flex items-start justify-between gap-3 shadow-xl"
             >
               <div>
-                <p className="text-xs font-semibold text-[#F7F3EB]">
-                  Action failed
+                <p className="text-xs font-semibold text-carmine">
+                  {t(locale, "adminCards.actionFailed")}
                 </p>
-                <p className="text-xs text-[#E4B8B0] mt-0.5">{error}</p>
+                <p className="text-xs text-umber mt-0.5">{error}</p>
               </div>
               <button
                 type="button"
-                aria-label="Dismiss error"
+                aria-label={t(locale, "adminCards.dismissErrorAria")}
                 onClick={clearError}
-                className="text-[#9E9689] hover:text-[#F5F0E6] p-1"
+                className="text-umber hover:text-ink p-1"
               >
                 <X size={15} />
               </button>
@@ -362,14 +382,12 @@ export default function CardManagement() {
           {successMessage && (
             <Motion.div
               role="status"
-              initial={{ opacity: 0, y: 12 }}
+              initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: 12 }}
-              className="rounded-sm border border-[#C5A059]/45 bg-[#15141B] p-4 shadow-2xl"
+              exit={{ opacity: 0, y: 10 }}
+              className="border border-ink/15 bg-ink text-canvas p-3.5 shadow-xl"
             >
-              <span className="text-xs font-medium text-[#DFC285]">
-                {successMessage}
-              </span>
+              <span className="text-xs font-medium">{successMessage}</span>
             </Motion.div>
           )}
         </AnimatePresence>
@@ -385,119 +403,136 @@ export default function CardManagement() {
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               onClick={() => !isSubmitting && setActiveModal(null)}
-              className="absolute inset-0 bg-black/80"
+              className="absolute inset-0 bg-black/45 dark:bg-black/70 backdrop-blur-xs"
             />
 
             <Motion.div
               role="dialog"
               aria-modal="true"
               aria-labelledby="card-modal-title"
-              initial={{ scale: 0.97, opacity: 0, y: 10 }}
+              initial={{ scale: 0.98, opacity: 0, y: 8 }}
               animate={{ scale: 1, opacity: 1, y: 0 }}
-              exit={{ scale: 0.97, opacity: 0, y: 8 }}
-              transition={{ duration: 0.25, ease: RITUAL_EASE }}
+              exit={{ scale: 0.98, opacity: 0, y: 6 }}
+              transition={{ duration: 0.2, ease: RITUAL_EASE }}
               style={{ overscrollBehavior: "contain" }}
-              className="relative w-full max-w-4xl rounded-sm border border-[#C5A059]/25 bg-[#131218] shadow-2xl overflow-hidden max-h-[90dvh] flex flex-col"
+              className="relative w-full max-w-4xl border border-ink/15 bg-canvas shadow-2xl overflow-hidden max-h-[88dvh] flex flex-col"
             >
-              <div className="flex justify-between items-center gap-3 px-5 py-4 border-b border-white/[0.08] bg-[#17161E] shrink-0">
+              <div className="flex justify-between items-center gap-3 px-5 sm:px-6 py-3.5 border-b border-ink/10 shrink-0">
                 <h2
                   id="card-modal-title"
-                  className="text-base sm:text-lg font-semibold text-[#F7F3EB] truncate min-w-0"
+                  className="font-serif text-xl font-medium text-ink truncate min-w-0"
                 >
-                  {activeModal === "add" && "New Card"}
-                  {activeModal === "edit" && `Edit ${selectedCard?.card_name}`}
-                  {activeModal === "detail" && selectedCard?.card_name}
-                  {activeModal === "delete" && "Delete Card"}
+                  {activeModal === "add" && t(locale, "adminCards.newCardTitle")}
+                  {activeModal === "edit" &&
+                    t(locale, "adminCards.editCardTitle", {
+                      name: selectedCard?.card_name || "",
+                    })}
+                  {activeModal === "detail" &&
+                    (locale !== "en"
+                      ? localizedSelected?.cardName
+                      : selectedCard?.card_name)}
+                  {activeModal === "delete" &&
+                    t(locale, "adminCards.deleteCardTitle")}
                 </h2>
                 <button
                   type="button"
-                  aria-label="Close card dialog"
+                  aria-label={t(locale, "adminCards.closeDialogAria")}
                   onClick={() => setActiveModal(null)}
-                  className="p-1.5 shrink-0 rounded-sm text-[#9E9689] hover:text-[#F5F0E6] hover:bg-white/[0.06] transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#C5A059]"
+                  className="p-1 shrink-0 text-umber hover:text-ink"
                 >
                   <X size={18} />
                 </button>
               </div>
 
-              <div className="flex-1 overflow-y-auto overscroll-contain p-5 sm:p-7">
+              <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-5 sm:p-6">
                 {activeModal === "delete" ? (
                   <div className="py-4 text-center max-w-sm mx-auto space-y-4">
                     <div>
-                      <h3 className="text-base font-semibold text-[#F7F3EB]">
-                        Remove card?
+                      <h3 className="font-serif text-xl font-medium text-ink">
+                        {t(locale, "adminCards.removeTitle")}
                       </h3>
-                      <p className="text-sm text-[#9E9689] mt-1.5 leading-relaxed">
-                        Soft-delete{" "}
-                        <span className="text-[#F5F0E6] font-medium">
+                      <p className="text-sm text-umber mt-1.5 leading-relaxed">
+                        {t(locale, "adminCards.removeDescPrefix")}{" "}
+                        <span className="text-ink font-medium">
                           &ldquo;{selectedCard?.card_name}&rdquo;
                         </span>{" "}
-                        from this deck?
+                        {t(locale, "adminCards.removeDescSuffix")}
                       </p>
                     </div>
                     <div className="flex gap-2.5 pt-2">
                       <button
                         type="button"
                         onClick={() => setActiveModal(null)}
-                        className="flex-1 py-2 rounded-sm border border-white/[0.12] bg-[#1A1821] text-xs font-medium text-[#CFC7BA] hover:text-[#F5F0E6]"
+                        className="flex-1 py-2 border border-ink/18 bg-surface text-xs font-medium text-ink hover:bg-stone"
                       >
-                        Cancel
+                        {t(locale, "adminCards.cancel")}
                       </button>
                       <button
                         type="button"
                         onClick={confirmDelete}
                         disabled={isSubmitting}
-                        className="flex-1 py-2 rounded-sm border border-[#8B3A32] bg-[#5E1914] hover:bg-[#74211B] text-xs font-medium text-[#F5F0E6] transition-colors"
+                        className="flex-1 py-2 bg-danger-bg hover:bg-danger-hover text-xs font-medium text-white transition-colors"
                       >
-                        {isSubmitting ? "Removing…" : "Delete"}
+                        {isSubmitting
+                          ? t(locale, "adminCards.removing")
+                          : t(locale, "adminCards.delete")}
                       </button>
                     </div>
                   </div>
                 ) : activeModal === "detail" ? (
-                  <div className="flex flex-col lg:flex-row gap-6 md:gap-8">
-                    <div className="w-40 sm:w-52 lg:w-60 aspect-[3/5] shrink-0 self-center lg:self-start rounded-sm overflow-hidden border border-[#C5A059]/35 bg-[#0B0A0E] p-1.5 shadow-cast">
+                  <div className="flex flex-col lg:flex-row gap-8">
+                    <div className="w-40 sm:w-52 lg:w-60 aspect-[3/5] shrink-0 self-center lg:self-start border border-ink/15 bg-surface p-1.5 shadow-cast">
                       {selectedCard?.image_url ? (
                         <img
                           src={selectedCard.image_url}
                           width={360}
                           height={600}
                           decoding="async"
-                          className="w-full h-full object-cover rounded-[2px]"
-                          alt={selectedCard.card_name}
+                          className="w-full h-full object-cover"
+                          alt={localizedSelected?.cardName || selectedCard.card_name}
                         />
                       ) : (
-                        <div className="w-full h-full flex items-center justify-center bg-[#18161F]">
-                          <span className="font-mono text-xl text-[#C5A059]">
+                        <div className="w-full h-full flex items-center justify-center bg-stone">
+                          <span className="font-serif text-2xl text-umber">
                             {toRomanNumeral(selectedCard?.card_position ?? 0)}
                           </span>
                         </div>
                       )}
                     </div>
-                    <div className="flex-1 min-w-0 space-y-4">
-                      <p className="font-mono text-xs text-[#DFC285] tabular-nums">
+                    <div className="flex-1 min-w-0 divide-y divide-ink/10">
+                      <p className="pb-4 font-mono text-xs text-umber tabular-nums">
                         {selectedCard?.card_suit} ·{" "}
                         {toRomanNumeral(selectedCard?.card_position ?? 0)} (#
                         {selectedCard?.card_position})
                       </p>
                       <MeaningBlock
-                        title="Upright Meaning"
-                        text={selectedCard?.card_metadata?.upright_meaning}
-                        keywords={selectedCard?.card_metadata?.upright_keywords}
+                        title={t(locale, "adminCards.uprightMeaning")}
+                        text={localizedSelected?.uprightMeaning}
+                        keywords={localizedSelected?.uprightKeywords}
+                        fallbackText={t(locale, "adminCards.noDescription")}
                         type="upright"
                       />
                       <MeaningBlock
-                        title="Reversed Meaning"
-                        text={selectedCard?.card_metadata?.reversed_meaning}
-                        keywords={selectedCard?.card_metadata?.reversed_keywords}
+                        title={t(locale, "adminCards.reversedMeaning")}
+                        text={localizedSelected?.reversedMeaning}
+                        keywords={localizedSelected?.reversedKeywords}
+                        fallbackText={t(locale, "adminCards.noDescription")}
                         type="reversed"
                       />
                     </div>
                   </div>
                 ) : (
-                  <form onSubmit={handleSubmit} className="space-y-6">
+                  <form id="card-editor-form" onSubmit={handleSubmit} className="space-y-4">
+                    {selectedCard?.card_metadata?.i18n && (
+                      <p className="border-l-2 border-bronze bg-stone/60 px-3 py-2 text-xs text-umber">
+                        {t(locale, "adminCards.i18nPreservedNote")}
+                      </p>
+                    )}
+
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                       <InputField
                         id="card-name-input"
-                        label="Card Name"
+                        label={t(locale, "adminCards.fieldName")}
                         value={formData.card_name}
                         onChange={(v) =>
                           setFormData({ ...formData, card_name: v })
@@ -506,7 +541,7 @@ export default function CardManagement() {
                       />
                       <InputField
                         id="card-suit-input"
-                        label="Suit"
+                        label={t(locale, "adminCards.fieldSuit")}
                         value={formData.card_suit}
                         onChange={(v) =>
                           setFormData({ ...formData, card_suit: v })
@@ -515,7 +550,7 @@ export default function CardManagement() {
                       />
                       <InputField
                         id="card-position-input"
-                        label="Position Index"
+                        label={t(locale, "adminCards.fieldPosition")}
                         type="number"
                         value={formData.card_position}
                         onChange={(v) =>
@@ -525,13 +560,13 @@ export default function CardManagement() {
                       />
                     </div>
 
-                    <div className="space-y-4 border-t border-white/[0.08] pt-5">
-                      <h3 className="text-xs font-semibold text-[#DFC285]">
-                        Upright Interpretation
+                    <div className="space-y-3 border-t border-ink/10 pt-4">
+                      <h3 className="font-mono text-[11px] uppercase tracking-[0.12em] text-bronze">
+                        {t(locale, "adminCards.uprightSection")}
                       </h3>
                       <InputField
                         id="card-upright-keywords"
-                        label="Upright Keywords (comma separated)"
+                        label={t(locale, "adminCards.fieldUprightKeywords")}
                         value={formData.upright_keywords}
                         onChange={(v) =>
                           setFormData({ ...formData, upright_keywords: v })
@@ -539,7 +574,7 @@ export default function CardManagement() {
                       />
                       <TextAreaField
                         id="card-upright-meaning"
-                        label="Upright Meaning"
+                        label={t(locale, "adminCards.fieldUprightMeaning")}
                         value={formData.upright_meaning}
                         onChange={(v) =>
                           setFormData({ ...formData, upright_meaning: v })
@@ -547,13 +582,13 @@ export default function CardManagement() {
                       />
                     </div>
 
-                    <div className="space-y-4 border-t border-white/[0.08] pt-5">
-                      <h3 className="text-xs font-semibold text-[#E4B8B0]">
-                        Reversed / Shadow Interpretation
+                    <div className="space-y-3 border-t border-ink/10 pt-4">
+                      <h3 className="font-mono text-[11px] uppercase tracking-[0.12em] text-carmine">
+                        {t(locale, "adminCards.reversedSection")}
                       </h3>
                       <InputField
                         id="card-reversed-keywords"
-                        label="Reversed Keywords"
+                        label={t(locale, "adminCards.fieldReversedKeywords")}
                         value={formData.reversed_keywords}
                         onChange={(v) =>
                           setFormData({ ...formData, reversed_keywords: v })
@@ -561,7 +596,7 @@ export default function CardManagement() {
                       />
                       <TextAreaField
                         id="card-reversed-meaning"
-                        label="Reversed Meaning"
+                        label={t(locale, "adminCards.fieldReversedMeaning")}
                         value={formData.reversed_meaning}
                         onChange={(v) =>
                           setFormData({ ...formData, reversed_meaning: v })
@@ -571,39 +606,42 @@ export default function CardManagement() {
 
                     <InputField
                       id="card-element-input"
-                      label="Zodiac / Element"
+                      label={t(locale, "adminCards.fieldElement")}
                       value={formData.element_zodiac}
                       onChange={(v) =>
                         setFormData({ ...formData, element_zodiac: v })
                       }
                       placeholder="Water / Moon"
                     />
-
-                    <div className="flex justify-end gap-2.5 pt-2">
-                      <button
-                        type="button"
-                        onClick={() => setActiveModal(null)}
-                        className="rounded-sm border border-white/[0.12] bg-[#1A1821] px-4 py-2.5 text-xs font-medium text-[#CFC7BA] hover:text-[#F5F0E6]"
-                      >
-                        Cancel
-                      </button>
-                      <button
-                        type="submit"
-                        disabled={isSubmitting}
-                        className="rounded-sm bg-[#C5A059] hover:bg-[#D2B06B] px-5 py-2.5 text-xs font-semibold text-[#0B0A0E] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E8E2D5]"
-                      >
-                        {isSubmitting ? (
-                          <Loader2 className="animate-spin" size={16} />
-                        ) : selectedCard ? (
-                          "Update Card"
-                        ) : (
-                          "Add Card"
-                        )}
-                      </button>
-                    </div>
                   </form>
                 )}
               </div>
+
+              {(activeModal === "add" || activeModal === "edit") && (
+                <div className="shrink-0 flex justify-end gap-2.5 px-5 sm:px-6 py-3.5 border-t border-ink/10 bg-canvas">
+                  <button
+                    type="button"
+                    onClick={() => setActiveModal(null)}
+                    className="border border-ink/18 bg-surface px-4 py-2 text-xs font-medium text-ink hover:bg-stone"
+                  >
+                    {t(locale, "adminCards.cancel")}
+                  </button>
+                  <button
+                    type="submit"
+                    form="card-editor-form"
+                    disabled={isSubmitting}
+                    className="bg-ink hover:bg-ink-hover px-5 py-2 text-xs font-medium text-canvas transition-colors"
+                  >
+                    {isSubmitting ? (
+                      <Loader2 className="animate-spin" size={16} />
+                    ) : selectedCard ? (
+                      t(locale, "adminCards.updateCard")
+                    ) : (
+                      t(locale, "adminCards.addCard")
+                    )}
+                  </button>
+                </div>
+              )}
             </Motion.div>
           </div>
         )}
@@ -621,7 +659,7 @@ const InputField = ({
   placeholder,
 }) => (
   <div className="space-y-1.5">
-    <label htmlFor={id} className="block text-xs font-medium text-[#CFC7BA]">
+    <label htmlFor={id} className="block text-xs font-medium text-ink">
       {label}
     </label>
     <input
@@ -631,14 +669,14 @@ const InputField = ({
       onChange={(e) => onChange(e.target.value)}
       placeholder={placeholder}
       required
-      className="w-full rounded-sm border border-white/[0.1] bg-[#0B0A0E] px-3.5 py-2 text-sm text-[#F5F0E6] placeholder:text-[#7A7267] focus:outline-none focus:border-[#C5A059]"
+      className="w-full border border-ink/18 bg-surface px-3.5 py-2 text-base md:text-sm text-ink placeholder:text-muted focus:outline-none focus:border-ink"
     />
   </div>
 );
 
 const TextAreaField = ({ id, label, value, onChange }) => (
   <div className="space-y-1.5">
-    <label htmlFor={id} className="block text-xs font-medium text-[#CFC7BA]">
+    <label htmlFor={id} className="block text-xs font-medium text-ink">
       {label}
     </label>
     <textarea
@@ -646,33 +684,23 @@ const TextAreaField = ({ id, label, value, onChange }) => (
       rows={3}
       value={value}
       onChange={(e) => onChange(e.target.value)}
-      className="w-full rounded-sm border border-white/[0.1] bg-[#0B0A0E] px-3.5 py-2 text-sm text-[#F5F0E6] resize-none focus:outline-none focus:border-[#C5A059]"
+      className="w-full border border-ink/18 bg-surface px-3.5 py-2 text-base md:text-sm text-ink resize-none focus:outline-none focus:border-ink"
     />
   </div>
 );
 
-const MeaningBlock = ({ title, text, keywords, type }) => (
-  <div
-    className={`p-4 rounded-sm border ${
-      type === "upright"
-        ? "bg-[#18161F] border-white/[0.08]"
-        : "bg-[#5E1914]/20 border-[#8B3A32]/65"
-    }`}
-  >
+const MeaningBlock = ({ title, text, keywords, fallbackText, type }) => (
+  <div className="py-5 space-y-2">
     <h4
-      className={`text-xs font-semibold mb-2 ${
-        type === "upright" ? "text-[#DFC285]" : "text-[#E4B8B0]"
+      className={`font-mono text-[11px] uppercase tracking-[0.12em] ${
+        type === "upright" ? "text-bronze" : "text-carmine"
       }`}
     >
       {title}
     </h4>
-    {keywords && (
-      <p className="text-xs text-[#9E9689] mb-2.5">
-        {keywords}
-      </p>
-    )}
-    <p className="text-[14px] text-[#EDE7DC] leading-[1.68]">
-      {text || "No description recorded."}
+    {keywords && <p className="text-xs font-medium text-umber">{keywords}</p>}
+    <p className="text-[14px] text-prose leading-[1.7]">
+      {text || fallbackText}
     </p>
   </div>
 );

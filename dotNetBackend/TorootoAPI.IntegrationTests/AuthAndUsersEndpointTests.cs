@@ -76,6 +76,52 @@ public sealed class AuthAndUsersEndpointTests(TorootoWebApplicationFactory facto
     }
 
     [Fact]
+    public async Task Register_Rejects_DeclinedTerms_And_Allows_Clean_Bearer_Lifecycle()
+    {
+        var client = factory.CreateClient();
+
+        var declined = await client.PostAsJsonAsync("/auth/register", new
+        {
+            email = $"declined_{Guid.NewGuid():N}@example.com",
+            password = "Password123!",
+            name = "Declined Seeker",
+            accepted_terms = false
+        });
+        Assert.Equal(HttpStatusCode.BadRequest, declined.StatusCode);
+
+        var email = $"bearer_{Guid.NewGuid():N}@example.com";
+        var registerResponse = await client.PostAsJsonAsync("/auth/register", new
+        {
+            email,
+            password = "Password123!",
+            name = "Bearer Seeker",
+            accepted_terms = true
+        });
+        Assert.Equal(HttpStatusCode.OK, registerResponse.StatusCode);
+
+        var loginResponse = await client.PostAsJsonAsync("/auth/jwt/login", new
+        {
+            email,
+            password = "Password123!"
+        });
+        Assert.Equal(HttpStatusCode.OK, loginResponse.StatusCode);
+        Assert.False(loginResponse.Headers.Contains("Set-Cookie"));
+
+        using var loginJson = JsonDocument.Parse(await loginResponse.Content.ReadAsStringAsync());
+        var accessToken = loginJson.RootElement.GetProperty("data").GetProperty("access_token").GetString();
+        Assert.False(string.IsNullOrWhiteSpace(accessToken));
+
+        using var meReq = new HttpRequestMessage(HttpMethod.Get, "/users/me");
+        meReq.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+        var meResponse = await client.SendAsync(meReq);
+        Assert.Equal(HttpStatusCode.OK, meResponse.StatusCode);
+
+        // Logout succeeds even without a valid Bearer token (allows clearing expired sessions cleanly)
+        var logoutResponse = await client.PostAsync("/auth/jwt/logout", content: null);
+        Assert.Equal(HttpStatusCode.OK, logoutResponse.StatusCode);
+    }
+
+    [Fact]
     public async Task UpdateUserImage_Blocks_CrossUser_IDOR_Attempt_With_403()
     {
         User? currentUser = null;

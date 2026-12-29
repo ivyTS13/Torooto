@@ -4,35 +4,48 @@ import {
   useMotionValue,
   useSpring,
   useTransform,
-  useMotionTemplate,
   useReducedMotion,
 } from "framer-motion";
 import useDrawerStore from "../stores/pileStore";
+import useLocaleStore from "../stores/localeStore";
+import { getLocalizedCard, t } from "../i18n/translations";
 import { preloadImage } from "../utils/imagePreload";
 import { toRomanNumeral } from "../utils/romanNumerals";
 import CardBackMotif from "./common/CardBackMotif";
-import RegistrationMarks from "./common/RegistrationMarks";
 
 const RITUAL_EASE = [0.22, 1, 0.36, 1];
 const TILT_SPRING = { stiffness: 180, damping: 24, mass: 0.5 };
 
-const CardSlot = React.memo(function CardSlot({ index }) {
+const SIZE_CLASSES = {
+  spacious: "w-36 sm:w-44 lg:w-48 xl:w-52 2xl:w-60",
+  balanced: "w-32 sm:w-36 lg:w-40 xl:w-44 2xl:w-48",
+  compact: "w-28 sm:w-32 lg:w-36 xl:w-40",
+};
+
+const CardSlot = React.memo(function CardSlot({ index, compact = false, size }) {
+  const locale = useLocaleStore((state) => state.locale);
   const card = useDrawerStore((state) => state.drawnCards[index]);
+  const slotMeta = useDrawerStore((state) => state.slotMeta?.[index]);
   const isFlipped = useDrawerStore((state) =>
     card ? Boolean(state.flippedCards[card.card_id]) : false,
   );
   const toggleFlip = useDrawerStore((state) => state.toggleFlip);
+  const localized = card ? getLocalizedCard(card, locale) : null;
+  const displayName = localized?.cardName || card?.card_name || "";
   const romanPosition = toRomanNumeral(index + 1);
+  const isClarifier = Boolean(card?.isClarifier || slotMeta?.isClarifier);
+  const clarifierLabel =
+    card?.slotLabel || slotMeta?.slotLabel || t(locale, "panel.clarifierDefault");
   const prefersReducedMotion = useReducedMotion();
+  const resolvedSize = size || (compact ? "compact" : "spacious");
+  const widthClass = SIZE_CLASSES[resolvedSize] || SIZE_CLASSES.spacious;
 
-  // Pointer-tracked foil tilt and specular glint driven outside React state
   const pointerX = useMotionValue(50);
   const pointerY = useMotionValue(50);
-  const rawTiltX = useTransform(pointerY, [0, 100], [5, -5]);
-  const rawTiltY = useTransform(pointerX, [0, 100], [-6, 6]);
+  const rawTiltX = useTransform(pointerY, [0, 100], [4, -4]);
+  const rawTiltY = useTransform(pointerX, [0, 100], [-5, 5]);
   const tiltX = useSpring(rawTiltX, TILT_SPRING);
   const tiltY = useSpring(rawTiltY, TILT_SPRING);
-  const glintGradient = useMotionTemplate`radial-gradient(240px circle at ${pointerX}% ${pointerY}%, rgba(232, 226, 213, 0.14), rgba(197, 160, 89, 0.12) 38%, transparent 72%)`;
 
   useEffect(() => {
     if (card?.image_url) {
@@ -69,25 +82,32 @@ const CardSlot = React.memo(function CardSlot({ index }) {
   return (
     <div className="relative flex flex-col items-center">
       <div
-        className="relative w-32 sm:w-36 lg:w-44 aspect-[3/5]"
+        className={`relative aspect-[3/5] ${widthClass}`}
         style={{ perspective: "1200px" }}
       >
         {!card && (
           <Motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            transition={{ duration: 0.4, ease: RITUAL_EASE }}
-            className="group absolute inset-0 rounded-[4px] border border-dashed border-[#C5A059]/25 bg-[#131117]/85 overflow-hidden"
+            transition={{ duration: 0.3, ease: RITUAL_EASE }}
+            className={`absolute inset-0 rounded-[3px] border border-dashed overflow-hidden ${
+              isClarifier
+                ? "border-bronze/55 bg-stone/75"
+                : "border-ink/25 bg-stone/55"
+            }`}
           >
-            <div className="relative h-full flex flex-col items-center justify-center px-3 text-center">
-              <div className="flex h-9 w-9 items-center justify-center rounded-[2px] border border-[#C5A059]/30 bg-[#1B1822]">
-                <span className="font-display text-sm text-[#DFC285]">
-                  {romanPosition}
-                </span>
-              </div>
-              <p className="mt-2.5 font-mono text-[11px] text-[#9E9689] tabular-nums">
-                Slot {index + 1}
+            <div className="relative h-full flex flex-col items-center justify-center px-3 text-center gap-2">
+              <span className="font-serif text-xl text-ink">
+                {isClarifier ? `+${romanPosition}` : romanPosition}
+              </span>
+              <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-umber tabular-nums">
+                {t(locale, "panel.slotLabel", { num: index + 1 })}
               </p>
+              {isClarifier && (
+                <p className="max-w-full truncate font-mono text-[9px] uppercase tracking-[0.12em] text-bronze">
+                  {clarifierLabel}
+                </p>
+              )}
             </div>
           </Motion.div>
         )}
@@ -113,57 +133,46 @@ const CardSlot = React.memo(function CardSlot({ index }) {
               aria-pressed={isFlipped}
               aria-label={
                 card.isReversed
-                  ? `${card.card_name} (Reversed), ${isFlipped ? "revealed" : "face down"}`
-                  : `${card.card_name}, ${isFlipped ? "revealed" : "face down"}`
+                  ? `${displayName} (${t(locale, "panel.reversed")}), ${
+                      isFlipped
+                        ? t(locale, "panel.revealedAria")
+                        : t(locale, "panel.faceDownAria")
+                    }`
+                  : `${displayName}, ${
+                      isFlipped
+                        ? t(locale, "panel.revealedAria")
+                        : t(locale, "panel.faceDownAria")
+                    }`
               }
-              className="absolute inset-0 w-full h-full appearance-none bg-transparent border-0 p-0 text-left cursor-pointer will-change-transform group focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#C5A059] rounded-[4px]"
+              className="absolute inset-0 w-full h-full appearance-none bg-transparent border-0 p-0 text-left cursor-pointer will-change-transform group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 rounded-[3px]"
               style={{ transformStyle: "preserve-3d" }}
               animate={{ rotateY: isFlipped ? 180 : 0 }}
-              transition={{ duration: 0.72, ease: RITUAL_EASE }}
-              whileHover={prefersReducedMotion ? undefined : { y: -6 }}
+              transition={{ duration: 0.65, ease: RITUAL_EASE }}
+              whileHover={prefersReducedMotion ? undefined : { y: -4 }}
               onClick={handleFlip}
             >
               {/* Card Back Face */}
               <span
-                className="block absolute inset-0 rounded-[4px] overflow-hidden border border-[#C5A059]/40 bg-[#141218] shadow-[0_18px_40px_-12px_rgba(11,10,14,0.85)] group-hover:border-[#C5A059]/75 transition-colors duration-500 ease-ritual"
+                className="block absolute inset-0 rounded-[3px] overflow-hidden border border-card-line/20 bg-card-back shadow-[0_12px_28px_-12px_rgba(0,0,0,0.32)] group-hover:border-card-line/45 transition-colors duration-300"
                 style={{ backfaceVisibility: "hidden" }}
               >
                 <CardBackMotif romanNumeral={romanPosition} />
-                <RegistrationMarks />
-                {!prefersReducedMotion && (
-                  <Motion.span
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500"
-                    style={{ background: glintGradient }}
-                  />
-                )}
               </span>
 
-              {/* Card Front Face */}
+              {/* Card Front Face (Gallery Mount) */}
               <span
-                className={`flex flex-col absolute inset-0 rounded-[4px] overflow-hidden border bg-[#141218] p-1.5 shadow-[0_18px_40px_-12px_rgba(11,10,14,0.88)] transition-colors duration-500 ${
+                className={`flex flex-col absolute inset-0 rounded-[3px] overflow-hidden border bg-surface p-1.5 shadow-[0_12px_30px_-14px_rgba(20,20,19,0.22)] transition-colors duration-300 ${
                   card.isReversed
-                    ? "border-[#8B3A32]/70 group-hover:border-[#C5A059]/65"
-                    : "border-[#C5A059]/45 group-hover:border-[#C5A059]/80"
+                    ? "border-carmine/55 group-hover:border-carmine"
+                    : "border-ink/18 group-hover:border-ink/45"
                 }`}
                 style={{
                   transform: "rotateY(180deg)",
                   backfaceVisibility: "hidden",
                 }}
               >
-                <RegistrationMarks tone={card.isReversed ? "oxblood" : "gold"} />
-
-                {/* Specular gold-leaf glint across revealed artwork */}
-                {!prefersReducedMotion && (
-                  <Motion.span
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-0 z-20 opacity-0 group-hover:opacity-100 transition-opacity duration-500"
-                    style={{ background: glintGradient }}
-                  />
-                )}
-
-                {/* Artwork Well (only this well rotates on Reversed cards) */}
-                <span className="relative flex-1 min-h-0 w-full overflow-hidden rounded-[2px] border border-[#8A6D3B]/45 bg-[#0B0A0E]">
+                {/* Artwork Well (only this rotates on Reversed cards) */}
+                <span className="relative flex-1 min-h-0 w-full overflow-hidden rounded-[2px] bg-stone">
                   <span
                     className={`block h-full w-full ${
                       card.isReversed ? "rotate-180" : ""
@@ -172,40 +181,39 @@ const CardSlot = React.memo(function CardSlot({ index }) {
                     {card.image_url ? (
                       <img
                         src={card.image_url}
-                        alt={card.card_name}
+                        alt={displayName}
                         width={360}
                         height={600}
                         decoding="sync"
                         fetchPriority="high"
-                        className="w-full h-full object-cover transition-opacity duration-500"
+                        className="w-full h-full object-cover"
                       />
                     ) : (
-                      <span className="flex h-full w-full flex-col items-center justify-center bg-[#1C1917] px-2 text-center">
-                        <span className="font-display text-lg text-[#C5A059]">
+                      <span className="flex h-full w-full flex-col items-center justify-center bg-stone px-2 text-center">
+                        <span className="font-serif text-xl text-ink">
                           {romanPosition}
                         </span>
-                        <span className="mt-1 font-serif text-xs text-[#9E9689]">
-                          {card.card_name}
+                        <span className="mt-1 font-sans text-xs text-umber">
+                          {displayName}
                         </span>
                       </span>
                     )}
                   </span>
 
-                  {/* Upright Dried Oxblood REVERSED badge */}
                   {card.isReversed && (
-                    <span className="absolute top-2 right-2 z-10 rounded-[2px] border border-[#8B3A32] bg-[#5E1914] px-1.5 py-0.5 font-mono text-[8px] font-medium uppercase tracking-[0.16em] text-[#E8E2D5] shadow-sm">
-                      REVERSED
+                    <span className="absolute top-2 right-2 z-10 rounded-[2px] bg-danger-bg px-1.5 py-0.5 font-mono text-[8px] font-medium uppercase tracking-[0.14em] text-white">
+                      {t(locale, "panel.reversedBadge")}
                     </span>
                   )}
                 </span>
 
-                {/* Upright Nameplate */}
-                <span className="mt-1.5 flex items-center justify-between gap-1.5 border-t border-white/[0.1] px-1 pt-1">
-                  <span className="font-mono text-[10px] text-[#DFC285] shrink-0 tabular-nums">
-                    {romanPosition}
+                {/* Upright Gallery Caption */}
+                <span className="mt-1 flex items-baseline justify-between gap-1 px-0.5 pt-0.5">
+                  <span className="font-mono text-[9px] text-umber shrink-0 tabular-nums">
+                    {isClarifier ? `+${romanPosition}` : romanPosition}
                   </span>
-                  <span className="font-sans text-xs font-medium text-[#F5F0E6] truncate">
-                    {card.card_name}
+                  <span className="font-sans text-[11px] leading-tight font-medium text-ink truncate">
+                    {displayName}
                   </span>
                 </span>
               </span>
@@ -213,6 +221,12 @@ const CardSlot = React.memo(function CardSlot({ index }) {
           </Motion.div>
         )}
       </div>
+
+      {isClarifier && card && (
+        <span className="mt-1.5 max-w-[9.5rem] truncate font-mono text-[10px] uppercase tracking-[0.12em] text-bronze">
+          + {clarifierLabel}
+        </span>
+      )}
     </div>
   );
 });

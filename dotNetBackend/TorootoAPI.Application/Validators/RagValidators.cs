@@ -63,11 +63,23 @@ public sealed class InterpretSpreadRequestDtoValidator : AbstractValidator<Inter
             .Must(x => (x.PileId.HasValue && x.PileId.Value != Guid.Empty) || (x.Cards is { Count: > 0 }))
             .WithMessage("Provide either an existing PileId or at least one drawn card.");
 
+        RuleFor(x => x.ClarifierRound)
+            .InclusiveBetween(0, 10)
+            .WithMessage("Clarifier round must be between 0 and 10.");
+
+        RuleFor(x => x.TurnNumber)
+            .InclusiveBetween(1, 50)
+            .WithMessage("Turn number must be between 1 and 50.");
+
+        RuleFor(x => x.Locale)
+            .MaximumLength(16)
+            .When(x => x.Locale is not null);
+
         When(x => x.Cards is { Count: > 0 }, () =>
         {
             RuleFor(x => x.Cards!)
-                .Must(c => c.Count <= 12)
-                .WithMessage("A spread consultation may contain at most 12 cards.")
+                .Must(c => c.Count <= 78)
+                .WithMessage("A spread consultation may contain at most 78 cards.")
                 .Must(c => c.Select(i => i.CardId).Distinct().Count() == c.Count)
                 .WithMessage("Spread cards cannot contain duplicate CardIds.");
 
@@ -75,6 +87,27 @@ public sealed class InterpretSpreadRequestDtoValidator : AbstractValidator<Inter
             {
                 card.RuleFor(c => c.CardId).NotEmpty();
                 card.RuleFor(c => c.Position).GreaterThanOrEqualTo(0);
+                card.RuleFor(c => c.SlotLabel).MaximumLength(120).When(c => c.SlotLabel is not null);
+            });
+        });
+
+        When(x => x.History is { Count: > 0 }, () =>
+        {
+            RuleFor(x => x.History!)
+                .Must(h => h.Count <= 12)
+                .WithMessage("Conversation history may contain at most 12 turns.");
+
+            RuleForEach(x => x.History!).ChildRules(turn =>
+            {
+                turn.RuleFor(t => t.Role)
+                    .NotEmpty()
+                    .Must(r => string.Equals(r, "user", StringComparison.OrdinalIgnoreCase) ||
+                               string.Equals(r, "assistant", StringComparison.OrdinalIgnoreCase))
+                    .WithMessage("History turn role must be 'user' or 'assistant'.");
+
+                turn.RuleFor(t => t.Content)
+                    .NotEmpty()
+                    .MaximumLength(4000);
             });
         });
     }
@@ -89,5 +122,9 @@ public sealed class GuideQuestionRequestDtoValidator : AbstractValidator<GuideQu
             .WithMessage("A guidance question is required.")
             .MinimumLength(3)
             .WithMessage("Question must be at least 3 characters.");
+
+        RuleFor(x => x.Locale)
+            .MaximumLength(16)
+            .When(x => x.Locale is not null);
     }
 }

@@ -1,39 +1,33 @@
 import React from "react";
 import { Link } from "react-router-dom";
-import FilmGrainOverlay from "../components/common/FilmGrainOverlay";
+import useLocaleStore from "../stores/localeStore";
+import { t } from "../i18n/translations";
 
 const ServerError = () => {
+  const locale = useLocaleStore((state) => state.locale);
   return (
-    <main className="tarot-canvas min-h-[100dvh] flex flex-col items-center justify-center px-6 py-12 font-sans text-[#EDE7DC]">
-      <FilmGrainOverlay />
-      <div className="relative z-10 flex max-w-md w-full flex-col items-center text-center">
-        <p className="font-mono text-xs uppercase tracking-[0.26em] text-[#E4B8B0] tabular-nums mb-2">
-          Plate 500
-        </p>
-
-        <h1 className="font-display text-3xl sm:text-4xl tracking-[0.08em] uppercase text-[#F7F3EB] mb-3">
-          Server Error
+    <main className="min-h-[100dvh] bg-canvas flex flex-col items-center justify-center px-6 py-12 font-sans text-ink">
+      <div className="max-w-md w-full space-y-4">
+        <p className="font-mono text-xs text-carmine tabular-nums">500</p>
+        <h1 className="font-serif text-4xl font-normal text-ink">
+          {t(locale, "errors.serverTitle")}
         </h1>
-
-        <p className="text-sm text-[#9E9689] leading-relaxed max-w-[42ch]">
-          Something went wrong while fulfilling your request. Try reloading the page or return to the Reading Room.
+        <p className="text-sm text-umber leading-relaxed">
+          {t(locale, "errors.serverDesc")}
         </p>
-
-        <div className="brass-divider w-24 my-7" />
-
-        <div className="flex flex-wrap items-center justify-center gap-3">
+        <div className="pt-3 border-t border-ink/10 flex flex-wrap gap-3">
           <button
             type="button"
             onClick={() => window.location.reload()}
-            className="rounded-sm bg-[#5E1914] hover:bg-[#74211B] border border-[#8B3A32] px-5 py-2.5 text-xs font-semibold text-[#F5F0E6] transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#C5A059]"
+            className="bg-danger-bg hover:bg-danger-hover px-5 py-2.5 text-xs font-medium text-white transition-colors"
           >
-            Reload Page
+            {t(locale, "errors.reloadPage")}
           </button>
           <Link
             to="/"
-            className="rounded-sm border border-white/[0.12] bg-[#141218] hover:border-[#C5A059]/60 px-5 py-2.5 text-xs font-medium text-[#F5F0E6] transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#C5A059]"
+            className="border border-ink/20 bg-surface hover:bg-stone px-5 py-2.5 text-xs font-medium text-ink transition-colors"
           >
-            Return Home
+            {t(locale, "errors.returnHome")}
           </Link>
         </div>
       </div>

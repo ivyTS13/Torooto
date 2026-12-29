@@ -13,6 +13,12 @@ public sealed partial class PdfPigTextExtractor : IPdfTextExtractor
     [GeneratedRegex(@"\n{3,}")]
     private static partial Regex MultiNewlineRegex();
 
+    [GeneratedRegex(@"(?im)^(?:Page\s+\d+\s+of\s+\d+\s*|T\s+O\s+R\s+O\s+O\s+T\s+O[^\n]*|TOROOTO\s+(?:TAROT\s+INTERPRETATION|SEEKER['’]?S\s+MANUAL)[^\n]*)$")]
+    private static partial Regex RunningHeaderRegex();
+
+    [GeneratedRegex(@"(?im)^Page\s+\d+\s+of\s+\d+\s*(?:TOROOTO[^\n]*)?$")]
+    private static partial Regex ConcatenatedHeaderRegex();
+
     public Task<PdfExtractionResult> ExtractPagesAsync(
         Stream pdfStream,
         int maxPages,
@@ -53,7 +59,12 @@ public sealed partial class PdfPigTextExtractor : IPdfTextExtractor
     private static string NormalizePageText(string raw)
     {
         var unified = raw.Replace("\r\n", "\n").Replace('\r', '\n');
-        var spacesCollapsed = MultiSpaceRegex().Replace(unified, " ");
-        return MultiNewlineRegex().Replace(spacesCollapsed, "\n\n").Trim();
+        var withoutConcat = ConcatenatedHeaderRegex().Replace(unified, string.Empty);
+        var withoutHeaders = RunningHeaderRegex().Replace(withoutConcat, string.Empty);
+        var spacesCollapsed = MultiSpaceRegex().Replace(withoutHeaders, " ");
+        var trimmedLines = string.Join(
+            '\n',
+            spacesCollapsed.Split('\n').Select(l => l.Trim()));
+        return MultiNewlineRegex().Replace(trimmedLines, "\n\n").Trim();
     }
 }

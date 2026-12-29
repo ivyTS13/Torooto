@@ -243,6 +243,72 @@ public sealed class RagConsultationEndpointTests(TorootoWebApplicationFactory fa
         Assert.DoesNotContain("Rider Waite Compendium", titles);
     }
 
+    [Fact]
+    public async Task Interpret_Executes_AgentTools_Detects_RecurringCards_Streams_AdvisorAction_And_Sums_Tokens()
+    {
+        var (seekerA, _, _, foolCard, _) = await SeedRagScenarioAsync(factory);
+        factory.TestLlmRouter.Reset();
+        factory.TestLlmRouter.ScriptedToolRounds.Enqueue(new TorootoAPI.Application.Interfaces.LlmToolPlanAttempt(
+            true,
+            "Gemini",
+            [
+                new TorootoAPI.Application.Interfaces.AgentToolCall("t1", "get_seeker_history", "{\"limit\":5}"),
+                new TorootoAPI.Application.Interfaces.AgentToolCall("t2", "lookup_card_catalog", "{\"card_name\":\"The Fool\"}")
+            ],
+            null,
+            new TorootoAPI.Application.Interfaces.LlmStreamUsage { InputTokens = 300, OutputTokens = 60 }));
+        factory.TestLlmRouter.ScriptedToolRounds.Enqueue(new TorootoAPI.Application.Interfaces.LlmToolPlanAttempt(
+            true,
+            "Gemini",
+            [
+                new TorootoAPI.Application.Interfaces.AgentToolCall(
+                    "t3",
+                    "propose_next_step",
+                    "{\"reason\":\"Two paths need separate slots.\",\"follow_up_questions\":[\"Which outcome matters more?\"],\"recommended_card_count\":2,\"slot_labels\":[\"Path A\",\"Path B\"]}")
+            ],
+            null,
+            new TorootoAPI.Application.Interfaces.LlmStreamUsage { InputTokens = 350, OutputTokens = 70 }));
+
+        using var clientA = factory.CreateAuthenticatedClient(seekerA);
+        using var resp = await clientA.PostAsJsonAsync("/rag/interpret", new
+        {
+            cards = new[] { new { card_id = foolCard.CardId, reversed_card = false, position = 0 } },
+            question = "Should I take the leap or wait?",
+            history = new[]
+            {
+                new { role = "user", content = "Quick overview first?" },
+                new { role = "assistant", content = "The Fool invites curiosity." }
+            }
+        });
+        Assert.Equal(HttpStatusCode.OK, resp.StatusCode);
+
+        var sseBody = await resp.Content.ReadAsStringAsync();
+        var events = ParseSseEvents(sseBody);
+
+        var stepEvents = events.Where(e => e.Event == "step").ToList();
+        Assert.Equal(6, stepEvents.Count);
+        Assert.Contains(stepEvents, s => s.Data.Contains("\"tool\":\"get_seeker_history\"") && s.Data.Contains("1 recurring card"));
+
+        var advisorEvent = events.SingleOrDefault(e => e.Event == "advisor_action");
+        Assert.False(string.IsNullOrEmpty(advisorEvent.Data));
+        using var advisorDoc = JsonDocument.Parse(advisorEvent.Data);
+        Assert.Equal(2, advisorDoc.RootElement.GetProperty("recommended_card_count").GetInt32());
+        Assert.Equal("Path A", advisorDoc.RootElement.GetProperty("slot_labels")[0].GetString());
+        Assert.Equal("Path B", advisorDoc.RootElement.GetProperty("slot_labels")[1].GetString());
+
+        await factory.WithDbContextAsync(async (db, _) =>
+        {
+            var latestLog = db.RagUsageLogs
+                .Where(l => l.UserId == seekerA.Id)
+                .OrderByDescending(l => l.CreatedAt)
+                .FirstOrDefault();
+
+            Assert.NotNull(latestLog);
+            Assert.True(latestLog!.InputTokens >= 650);
+            Assert.True(latestLog.OutputTokens >= 130);
+        });
+    }
+
     private static List<(string Event, string Data)> ParseSseEvents(string sseBody)
     {
         var results = new List<(string Event, string Data)>();

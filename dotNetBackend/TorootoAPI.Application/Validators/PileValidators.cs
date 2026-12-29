@@ -27,6 +27,51 @@ public sealed class SavePileRequestDtoValidator : AbstractValidator<SavePileRequ
         {
             card.RuleFor(c => c.CardId).NotEmpty();
             card.RuleFor(c => c.Position).GreaterThanOrEqualTo(0);
+            card.RuleFor(c => c.SlotLabel).MaximumLength(120).When(c => c.SlotLabel is not null);
+        });
+
+        When(x => x.ConsultationMessages is { Count: > 0 }, () =>
+        {
+            RuleFor(x => x.ConsultationMessages!)
+                .Must(m => m.Count <= 40)
+                .WithMessage("Consultation history may contain at most 40 messages.");
+
+            RuleForEach(x => x.ConsultationMessages!).ChildRules(msg =>
+            {
+                msg.RuleFor(m => m.Role)
+                    .NotEmpty()
+                    .Must(r => string.Equals(r, "user", StringComparison.OrdinalIgnoreCase) ||
+                               string.Equals(r, "assistant", StringComparison.OrdinalIgnoreCase))
+                    .WithMessage("Message role must be 'user' or 'assistant'.");
+
+                msg.RuleFor(m => m.Content)
+                    .NotEmpty()
+                    .MaximumLength(12000);
+            });
+        });
+    }
+}
+
+public sealed class UpdatePileConsultationRequestDtoValidator : AbstractValidator<UpdatePileConsultationRequestDto>
+{
+    public UpdatePileConsultationRequestDtoValidator()
+    {
+        RuleFor(x => x.ConsultationMessages)
+            .NotNull()
+            .Must(m => m.Count <= 40)
+            .WithMessage("Consultation history may contain at most 40 messages.");
+
+        RuleForEach(x => x.ConsultationMessages).ChildRules(msg =>
+        {
+            msg.RuleFor(m => m.Role)
+                .NotEmpty()
+                .Must(r => string.Equals(r, "user", StringComparison.OrdinalIgnoreCase) ||
+                           string.Equals(r, "assistant", StringComparison.OrdinalIgnoreCase))
+                .WithMessage("Message role must be 'user' or 'assistant'.");
+
+            msg.RuleFor(m => m.Content)
+                .NotEmpty()
+                .MaximumLength(12000);
         });
     }
 }

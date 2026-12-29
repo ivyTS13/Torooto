@@ -75,4 +75,17 @@ public sealed class PilesController(
         var result = await pileService.SaveFrontendPileAsync(userId, request, ct);
         return this.ToActionResult(result, "Pile saved successfully!");
     }
+
+    [HttpPut("{pile_id:guid}/consultation")]
+    public async Task<IActionResult> UpdatePileConsultation(
+        Guid pile_id,
+        [FromBody] UpdatePileConsultationRequestDto request,
+        CancellationToken ct)
+    {
+        if (!User.TryGetUserId(out var userId))
+            return Unauthorized(new ApiResponse<object>(false, null, "Invalid user token."));
+
+        var result = await pileService.UpdatePileConsultationAsync(pile_id, userId, request, ct);
+        return this.ToActionResult(result, "Reading consultation updated.");
+    }
 }

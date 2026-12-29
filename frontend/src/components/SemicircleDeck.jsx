@@ -21,7 +21,7 @@ const CardBack = React.memo(({ card, style, lift, isSelected, onSelect }) => {
       onClick={handleClick}
       aria-pressed={isSelected}
       aria-label={`Select Tarot card ${index + 1}`}
-      className="absolute bottom-0 left-1/2 appearance-none bg-transparent border-0 p-0 text-left cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#C5A059] rounded-[3px]"
+      className="absolute bottom-0 left-1/2 appearance-none bg-transparent border-0 p-0 text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink rounded-[3px]"
       style={{
         width,
         height,
@@ -30,16 +30,16 @@ const CardBack = React.memo(({ card, style, lift, isSelected, onSelect }) => {
           isSelected ? 0 : rotate
         }deg) scale(${isSelected ? 1.12 : 1})`,
         transformOrigin: "bottom center",
-        transition: "transform 600ms cubic-bezier(0.22, 1, 0.36, 1)",
+        transition: "transform 520ms cubic-bezier(0.22, 1, 0.36, 1)",
         willChange: isSelected ? "transform" : "auto",
         zIndex: isSelected ? 999 : index,
       }}
     >
       <span
-        className={`block relative w-full h-full rounded-[3px] overflow-hidden border transition-colors duration-300 ${
+        className={`block relative w-full h-full rounded-[3px] overflow-hidden border transition-colors duration-200 ${
           isSelected
-            ? "border-[#C5A059] shadow-[0_22px_45px_-10px_rgba(11,10,14,0.95),0_0_0_1px_rgba(197,160,89,0.35)]"
-            : "border-[#C5A059]/35 shadow-[0_12px_28px_-10px_rgba(11,10,14,0.85)] hover:border-[#C5A059]/65"
+            ? "border-ink shadow-[0_18px_36px_-10px_rgba(20,20,19,0.42)]"
+            : "border-ink/25 shadow-[0_10px_22px_-10px_rgba(20,20,19,0.28)] hover:border-ink/60"
         }`}
       >
         <CardBackMotif compact />
@@ -143,8 +143,8 @@ export default function SemicircleDeck({ embedded = false }) {
 
     const totalCards = availableCards.length;
     const isMobile = effectiveWidth < 768;
-    const CARD_WIDTH = isMobile ? 54 : 86;
-    const CARD_HEIGHT = isMobile ? 92 : 144;
+    const CARD_WIDTH = isMobile ? 54 : 84;
+    const CARD_HEIGHT = isMobile ? 92 : 140;
     const SIDE_SAFE_MARGIN = isMobile ? 104 : 200;
     const MAX_SPAN = Math.max(0, Math.min(effectiveWidth - SIDE_SAFE_MARGIN, 700));
     const MAX_SPACING = isMobile ? 9.5 : 13;
@@ -175,10 +175,10 @@ export default function SemicircleDeck({ embedded = false }) {
   if (!availableCards?.length) return null;
 
   const isMobile = effectiveWidth < 768;
-  const CARD_WIDTH = isMobile ? 54 : 86;
-  const DECK_CONTAINER_HEIGHT = isMobile ? 176 : 240;
+  const CARD_WIDTH = isMobile ? 54 : 84;
+  const DECK_CONTAINER_HEIGHT = isMobile ? 176 : 236;
   const MAX_WIDTH = Math.max(CARD_WIDTH, Math.min(effectiveWidth - 16, 920));
-  const HOVER_LIFT = isMobile ? 28 : 44;
+  const HOVER_LIFT = isMobile ? 28 : 42;
 
   return (
     <div
@@ -189,16 +189,7 @@ export default function SemicircleDeck({ embedded = false }) {
     >
       <div
         aria-hidden="true"
-        className="absolute bottom-[-110px] w-[140vw] md:w-[880px] h-[190px] md:h-[240px] rounded-full pointer-events-none"
-        style={{
-          background:
-            "radial-gradient(ellipse at center bottom, rgba(197, 160, 89, 0.08), transparent 68%)",
-        }}
-      />
-
-      <div
-        aria-hidden="true"
-        className="absolute inset-x-0 bottom-0 h-32 md:h-44 bg-gradient-to-t from-[#0B0A0E] via-[#0B0A0E]/85 to-transparent pointer-events-none"
+        className="absolute inset-x-0 bottom-0 h-28 md:h-36 bg-gradient-to-t from-canvas via-canvas/85 to-transparent pointer-events-none"
       />
 
       <div

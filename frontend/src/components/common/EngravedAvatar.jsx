@@ -10,7 +10,7 @@ const getMonogram = (name, email) => {
 };
 
 /**
- * Displays the user's uploaded avatar or falls back to an engraved brass monogram seal.
+ * Displays the user's uploaded avatar or falls back to a clean square monogram.
  */
 export default function EngravedAvatar({
   user,
@@ -28,7 +28,7 @@ export default function EngravedAvatar({
         width={size}
         height={size}
         decoding="async"
-        className={`object-cover border border-[#C5A059]/35 bg-[#18151D] ${className}`}
+        className={`object-cover border border-ink/15 bg-stone ${className}`}
       />
     );
   }
@@ -36,7 +36,7 @@ export default function EngravedAvatar({
   return (
     <span
       aria-hidden="true"
-      className={`inline-flex items-center justify-center bg-[#18151D] border border-[#C5A059]/40 text-[#E8E2D5] font-display tracking-widest select-none shadow-[inset_0_0_0_2px_rgba(197,160,89,0.12)] ${textClassName} ${className}`}
+      className={`inline-flex items-center justify-center bg-stone border border-ink/15 text-ink font-sans font-semibold tracking-wide select-none ${textClassName} ${className}`}
       style={{ width: size, height: size }}
     >
       {monogram}

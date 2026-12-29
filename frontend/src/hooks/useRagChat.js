@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import useAuthStore from "../stores/authStore";
 import useRagConsultationStore from "../stores/ragConsultationStore";
 import { streamRagConsultation } from "../services/ragStreamService";
+import { hydrateMessagesFromPile } from "../utils/pileConsultationMapper";
 
 let nextMessageSeq = 1;
 
@@ -9,7 +10,63 @@ function createId(prefix) {
   return `${prefix}-${Date.now()}-${nextMessageSeq++}`;
 }
 
-export default function useRagChat(endpointPath) {
+function finalizeSteps(steps = []) {
+  if (!Array.isArray(steps) || steps.length === 0) return [];
+  return steps.map((step) =>
+    step.status === "running" ? { ...step, status: "completed" } : step,
+  );
+}
+
+function upsertStep(steps = [], payload) {
+  const nextStep = {
+    tool: payload.tool,
+    status: payload.status || "running",
+    label: payload.label || payload.tool,
+  };
+  const existingIdx = steps.findIndex((s) => s.tool === nextStep.tool);
+  if (existingIdx === -1) {
+    return [...steps, nextStep];
+  }
+  return steps.map((s, idx) => (idx === existingIdx ? nextStep : s));
+}
+
+function normalizeAdvisorAction(payload) {
+  if (!payload || typeof payload !== "object") return null;
+
+  const reason =
+    typeof payload.reason === "string" ? payload.reason.trim() : "";
+  const followUpQuestions = Array.isArray(payload.follow_up_questions)
+    ? payload.follow_up_questions
+        .filter((q) => typeof q === "string" && q.trim().length > 0)
+        .map((q) => q.trim())
+    : [];
+  const recommendedCardCount = Math.max(
+    0,
+    Number(payload.recommended_card_count) || 0,
+  );
+  const slotLabels = Array.isArray(payload.slot_labels)
+    ? payload.slot_labels
+        .filter((l) => typeof l === "string" && l.trim().length > 0)
+        .map((l) => l.trim())
+    : [];
+
+  if (!reason && followUpQuestions.length === 0 && recommendedCardCount === 0) {
+    return null;
+  }
+
+  return {
+    reason,
+    follow_up_questions: followUpQuestions,
+    recommended_card_count: recommendedCardCount,
+    slot_labels: slotLabels,
+    clarifiersConsumed: false,
+  };
+}
+
+export default function useRagChat(
+  endpointPath,
+  { initialMessages = undefined } = {},
+) {
   const token = useAuthStore((s) => s.token);
   const applyDoneQuotaUpdate = useRagConsultationStore(
     (s) => s.applyDoneQuotaUpdate,
@@ -18,7 +75,9 @@ export default function useRagChat(endpointPath) {
     (s) => s.applyErrorCooldownHint,
   );
 
-  const [messages, setMessages] = useState([]);
+  const [messages, setMessages] = useState(() =>
+    hydrateMessagesFromPile(initialMessages),
+  );
   const [isStreaming, setIsStreaming] = useState(false);
 
   const abortControllerRef = useRef(null);
@@ -30,7 +89,27 @@ export default function useRagChat(endpointPath) {
     }
     setIsStreaming(false);
     setMessages((prev) =>
-      prev.map((m) => (m.isStreaming ? { ...m, isStreaming: false } : m)),
+      prev.map((m) =>
+        m.isStreaming
+          ? { ...m, isStreaming: false, steps: finalizeSteps(m.steps) }
+          : m,
+      ),
+    );
+  }, []);
+
+  const markAdvisorClarifiersConsumed = useCallback((messageId) => {
+    setMessages((prev) =>
+      prev.map((m) =>
+        m.id === messageId && m.advisorAction
+          ? {
+              ...m,
+              advisorAction: {
+                ...m.advisorAction,
+                clarifiersConsumed: true,
+              },
+            }
+          : m,
+      ),
     );
   }, []);
 
@@ -63,15 +142,24 @@ export default function useRagChat(endpointPath) {
 
       const userId = createId("u");
       const assistantId = createId("a");
+      const timestampUtc = new Date().toISOString();
 
       setMessages((prev) => [
         ...prev,
-        { id: userId, role: "user", text: userDisplayText },
+        {
+          id: userId,
+          role: "user",
+          text: userDisplayText,
+          createdAtUtc: timestampUtc,
+        },
         {
           id: assistantId,
           role: "assistant",
           text: "",
+          createdAtUtc: timestampUtc,
           citations: [],
+          steps: [],
+          advisorAction: null,
           meta: null,
           doneInfo: null,
           error: null,
@@ -95,8 +183,27 @@ export default function useRagChat(endpointPath) {
 
             if (eventName === "meta" && payload && typeof payload === "object") {
               updateAssistant((m) => ({ ...m, meta: payload }));
+            } else if (
+              eventName === "step" &&
+              payload &&
+              typeof payload === "object" &&
+              typeof payload.tool === "string"
+            ) {
+              updateAssistant((m) => ({
+                ...m,
+                steps: upsertStep(m.steps, payload),
+              }));
             } else if (eventName === "citations" && Array.isArray(payload)) {
               updateAssistant((m) => ({ ...m, citations: payload }));
+            } else if (
+              eventName === "advisor_action" &&
+              payload &&
+              typeof payload === "object"
+            ) {
+              const advisorAction = normalizeAdvisorAction(payload);
+              if (advisorAction) {
+                updateAssistant((m) => ({ ...m, advisorAction }));
+              }
             } else if (
               eventName === "delta" &&
               payload &&
@@ -114,6 +221,7 @@ export default function useRagChat(endpointPath) {
               updateAssistant((m) => ({
                 ...m,
                 doneInfo: payload,
+                steps: finalizeSteps(m.steps),
                 isStreaming: false,
               }));
               applyDoneQuotaUpdate(payload);
@@ -125,6 +233,7 @@ export default function useRagChat(endpointPath) {
               updateAssistant((m) => ({
                 ...m,
                 isStreaming: false,
+                steps: finalizeSteps(m.steps),
                 error: {
                   status: 500,
                   code: payload.code || "Stream.Error",
@@ -138,7 +247,9 @@ export default function useRagChat(endpointPath) {
 
         if (!controller.signal.aborted) {
           updateAssistant((m) =>
-            m.isStreaming ? { ...m, isStreaming: false } : m,
+            m.isStreaming
+              ? { ...m, isStreaming: false, steps: finalizeSteps(m.steps) }
+              : m,
           );
           setIsStreaming(false);
         }
@@ -152,6 +263,7 @@ export default function useRagChat(endpointPath) {
         updateAssistant((m) => ({
           ...m,
           isStreaming: false,
+          steps: finalizeSteps(m.steps),
           error: {
             status: err?.status || 0,
             code: err?.code || null,
@@ -174,5 +286,6 @@ export default function useRagChat(endpointPath) {
     sendMessage,
     stop,
     clearChat,
+    markAdvisorClarifiersConsumed,
   };
 }

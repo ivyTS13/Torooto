@@ -4,7 +4,7 @@ import TarotWorkspace from "../components/reading/TarotWorkspace";
 
 export default function ReadingRoom() {
   return (
-    <PageLayout currentPath="/">
+    <PageLayout currentPath="/" fullBleed>
       <TarotWorkspace embedded={false} />
     </PageLayout>
   );

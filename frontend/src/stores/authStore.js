@@ -24,20 +24,59 @@ const getZodiacSign = (birthday) => {
 const toErrorString = (err, fallback) =>
   typeof err === "string" ? err : err?.message || fallback;
 
+const SESSION_TIMEOUT_MS = 4000;
+let inFlightValidation = null;
+
+function isJwtExpired(token) {
+  if (!token || typeof token !== "string") return true;
+  const parts = token.split(".");
+  if (parts.length !== 3) return false;
+  try {
+    const base64 = parts[1].replace(/-/g, "+").replace(/_/g, "/");
+    const padded = base64.padEnd(base64.length + ((4 - (base64.length % 4)) % 4), "=");
+    const payload = JSON.parse(atob(padded));
+    if (payload && typeof payload.exp === "number") {
+      return payload.exp * 1000 <= Date.now();
+    }
+    return false;
+  } catch {
+    return false;
+  }
+}
+
 const useAuthStore = create(
   persist(
     (set, get) => ({
       user: null,
       token: null,
       isLoading: false,
+      isVerifyingSession: false,
+      isSessionChecked: false,
       error: null,
 
-      fetchUser: async () => {
+      clearLocalSession: () => {
+        set({
+          user: null,
+          token: null,
+          error: null,
+          isVerifyingSession: false,
+          isSessionChecked: true,
+        });
         try {
-          const user = await api.get("/users/me");
-          set({ user });
+          localStorage.removeItem("auth-storage");
+        } catch {
+          // Ignore storage errors in restricted environments
+        }
+      },
+
+      fetchUser: async (options = {}) => {
+        try {
+          const user = await api.get("/users/me", options);
+          set({ user, isSessionChecked: true });
+          return user;
         } catch (err) {
           set({ error: toErrorString(err, "Failed to fetch user profile") });
+          return null;
         }
       },
 
@@ -66,11 +105,28 @@ const useAuthStore = create(
         set({ isLoading: true, error: null });
         try {
           const response = await api.post("/auth/jwt/login", { email, password });
-          const token = response.access_token;
+          const token = response?.access_token ?? null;
+          if (!token) {
+            set({ error: "Login failed: missing access token", isLoading: false });
+            return false;
+          }
 
-          set({ token, isLoading: false });
-          await get().fetchUser();
+          set({ token });
+          const fetchedUser = await get().fetchUser({
+            timeout: 6000,
+            skipAuthRedirect: true,
+          });
+          if (!fetchedUser) {
+            set({ token: null, isLoading: false });
+            return false;
+          }
 
+          set({
+            user: fetchedUser,
+            isLoading: false,
+            isSessionChecked: true,
+            isVerifyingSession: false,
+          });
           return true;
         } catch (err) {
           set({
@@ -91,6 +147,7 @@ const useAuthStore = create(
             name: userData.name,
             birthday: userData.birthday,
             zodiac_sign,
+            accepted_terms: Boolean(userData.accepted_terms ?? true),
           };
 
           await api.post("/auth/register", payload);
@@ -105,30 +162,65 @@ const useAuthStore = create(
       },
 
       validateSession: async () => {
-        const { token, logout } = get();
-        if (!token) return false;
+        if (inFlightValidation) return inFlightValidation;
 
-        try {
-          const user = await api.get("/users/me");
-          set({ user });
-          return true;
-        } catch {
-          await logout();
+        const currentToken = get().token;
+        if (!currentToken || isJwtExpired(currentToken)) {
+          get().clearLocalSession();
           return false;
         }
+
+        inFlightValidation = (async () => {
+          set({ isVerifyingSession: true });
+
+          const controller =
+            typeof AbortController !== "undefined" ? new AbortController() : null;
+          const timerId = controller
+            ? setTimeout(() => controller.abort(), SESSION_TIMEOUT_MS)
+            : null;
+
+          try {
+            const user = await api.get("/users/me", {
+              timeout: SESSION_TIMEOUT_MS,
+              signal: controller?.signal,
+              skipAuthRedirect: true,
+            });
+            set({
+              user,
+              isVerifyingSession: false,
+              isSessionChecked: true,
+            });
+            return true;
+          } catch (err) {
+            if (err?.status === 401 || err?.status === 403) {
+              get().clearLocalSession();
+              return false;
+            }
+            // Backend inactive, timed out, or cold-starting: stop spinner without wiping an unexpired session
+            set({ isVerifyingSession: false, isSessionChecked: true });
+            return false;
+          } finally {
+            if (timerId !== null) clearTimeout(timerId);
+            inFlightValidation = null;
+          }
+        })();
+
+        return inFlightValidation;
       },
 
       logout: async () => {
-        const { token } = get();
-        if (token) {
-          try {
-            await api.post("/auth/jwt/logout");
-          } catch {
-            // Clear local session even if token has already expired
-          }
+        const previousToken = get().token;
+        get().clearLocalSession();
+        if (!previousToken) return;
+        try {
+          await api.post("/auth/jwt/logout", null, {
+            timeout: 3000,
+            skipAuthRedirect: true,
+            headers: { Authorization: `Bearer ${previousToken}` },
+          });
+        } catch {
+          // Session is already cleared locally even if backend is offline
         }
-        set({ user: null, token: null, error: null });
-        localStorage.removeItem("auth-storage");
       },
 
       updateProfile: async (profileData) => {
