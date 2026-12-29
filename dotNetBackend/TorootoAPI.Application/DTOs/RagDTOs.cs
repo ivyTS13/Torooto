@@ -81,17 +81,29 @@ public record KnowledgeDocumentDetailDto(
 public record SpreadCardInputDto(
     Guid CardId,
     bool ReversedCard,
-    int Position
+    int Position,
+    bool IsClarifier = false,
+    string? SlotLabel = null
+);
+
+public record RagChatTurnDto(
+    string Role,
+    string Content
 );
 
 public record InterpretSpreadRequestDto(
     Guid? PileId,
     List<SpreadCardInputDto>? Cards,
-    string? Question
+    string? Question,
+    int ClarifierRound = 0,
+    int TurnNumber = 1,
+    List<RagChatTurnDto>? History = null,
+    string? Locale = null
 );
 
 public record GuideQuestionRequestDto(
-    string Question
+    string Question,
+    string? Locale = null
 );
 
 public record RagCitationDto(
@@ -138,12 +150,26 @@ public record RagErrorEventDto(
     string Message
 );
 
+public record RagAgentStepEventDto(
+    string Tool,
+    string Status,
+    string Label
+);
+
+public record RagAdvisorActionDto(
+    string Reason,
+    IReadOnlyList<string> FollowUpQuestions,
+    int RecommendedCardCount,
+    IReadOnlyList<string> SlotLabels
+);
+
 public record CachedRagResponseDto(
     string Mode,
     string FullText,
     List<RagCitationDto> Citations,
     string ProviderUsed,
-    bool DegradedRetrievalOnly
+    bool DegradedRetrievalOnly,
+    RagAdvisorActionDto? AdvisorAction = null
 );
 
 public record AdminRagReportSummaryDto(

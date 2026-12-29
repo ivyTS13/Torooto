@@ -27,7 +27,7 @@ internal sealed class DeckService(
     IValidator<DeckUpdateDto> updateValidator) : IDeckService
 {
     private const string AllDecksCacheKey = "all_decks";
-    private const string TarotDeckCacheKey = "tarot_deck";
+    private const string TarotDeckCacheKey = "tarot_deck_v2";
     private static readonly TimeSpan StaticMetadataCacheDuration = TimeSpan.FromHours(12);
     private static string DeckCardsCacheKey(Guid deckId) => $"deck_{deckId}";
 

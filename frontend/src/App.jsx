@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
 import Layout from "./components/Layout";
 import ProtectedRoute from "./components/ProtectedRoute";
@@ -16,7 +16,6 @@ import RagSettings from "./pages/admin/RagSettings";
 import RagDocuments from "./pages/admin/RagDocuments";
 import RagUsageReport from "./pages/admin/RagUsageReport";
 import Login from "./pages/LoginPage";
-import { Loader2 } from "lucide-react";
 import PileList from "./pages/pilelist";
 import PileDetail from "./pages/PileDetail";
 import ReadingRoom from "./pages/ReadingRoom";
@@ -39,35 +38,11 @@ function ScrollToTopOnNavigate() {
 
 const App = () => {
   const user = useAuthStore((state) => state.user);
-  const token = useAuthStore((state) => state.token);
   const validateSession = useAuthStore((state) => state.validateSession);
-  const [isChecking, setIsChecking] = useState(() => Boolean(token));
 
   useEffect(() => {
-    if (!isChecking || !token) return;
-
-    let active = true;
-    const initSession = async () => {
-      await validateSession();
-      if (active) setIsChecking(false);
-    };
-    initSession();
-
-    return () => {
-      active = false;
-    };
-  }, [isChecking, token, validateSession]);
-
-  if (isChecking) {
-    return (
-      <div className="tarot-canvas min-h-[100dvh] flex flex-col items-center justify-center bg-[#0B0A0E] text-[#E8E2D5]">
-        <Loader2 className="animate-spin text-[#C5A059]" size={40} strokeWidth={1.5} />
-        <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-[#9E9689] mt-4">
-          Verifying session…
-        </p>
-      </div>
-    );
-  }
+    validateSession();
+  }, [validateSession]);
 
   return (
     <BrowserRouter>

@@ -17,7 +17,8 @@ public record UserCreateDto(
     string Password,
     string? Name,
     DateOnly? Birthday,
-    string? ZodiacSign
+    string? ZodiacSign,
+    bool? AcceptedTerms = null
 );
 
 public record LoginRequestDto(

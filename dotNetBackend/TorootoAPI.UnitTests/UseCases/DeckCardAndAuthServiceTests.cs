@@ -48,7 +48,7 @@ public sealed class DeckCardAndAuthServiceTests
 
         var addResult = await sut.AddCardAsync(deck.DeckId, new CardCreateDto("0 - The Fool", "Major", 0, null));
         Assert.True(addResult.IsSuccess);
-        cache.Verify(c => c.RemoveAsync("tarot_deck", It.IsAny<CancellationToken>()), Times.Once);
+        cache.Verify(c => c.RemoveAsync("tarot_deck_v2", It.IsAny<CancellationToken>()), Times.Once);
         cache.Verify(c => c.RemoveAsync($"deck_{deck.DeckId}", It.IsAny<CancellationToken>()), Times.Once);
 
         var card = Card.Create(deck.DeckId, "0 - The Fool", "Major", 0);
@@ -61,7 +61,7 @@ public sealed class DeckCardAndAuthServiceTests
         var imgResult = await sut.UpdateCardImageAsync(card.CardId, new ImageUploadRequest(ms, "fool.png", "image/png", "/cards"));
         Assert.True(imgResult.IsSuccess);
         Assert.Equal("https://ik.imagekit.io/torooto/fool.jpg", imgResult.Value.ImageUrl);
-        cache.Verify(c => c.RemoveAsync("tarot_deck", It.IsAny<CancellationToken>()), Times.Exactly(2));
+        cache.Verify(c => c.RemoveAsync("tarot_deck_v2", It.IsAny<CancellationToken>()), Times.Exactly(2));
         cache.Verify(c => c.RemoveAsync($"deck_{deck.DeckId}", It.IsAny<CancellationToken>()), Times.Exactly(2));
     }
 
@@ -107,7 +107,7 @@ public sealed class DeckCardAndAuthServiceTests
         Assert.Single(okResult.Value);
         Assert.NotEqual(Guid.Empty, okResult.Value[0].CardId);
         cache.Verify(c => c.RemoveAsync("all_decks", It.IsAny<CancellationToken>()), Times.Once);
-        cache.Verify(c => c.RemoveAsync("tarot_deck", It.IsAny<CancellationToken>()), Times.Once);
+        cache.Verify(c => c.RemoveAsync("tarot_deck_v2", It.IsAny<CancellationToken>()), Times.Once);
         cache.Verify(c => c.RemoveAsync($"deck_{deck.DeckId}", It.IsAny<CancellationToken>()), Times.Once);
     }
 

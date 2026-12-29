@@ -89,4 +89,106 @@ public sealed class PilesEndpointTests(TorootoWebApplicationFactory factory)
         Assert.NotEqual(Guid.Empty, drewData.GetProperty("pile_id").GetGuid());
         Assert.Equal(3, drewData.GetProperty("pile_contents").GetArrayLength());
     }
+
+    [Fact]
+    public async Task Save_UpdateInPlace_Clarifiers_And_Consultation_RoundTrip_Enforces_Ownership()
+    {
+        User? owner = null;
+        User? otherUser = null;
+        List<Card> seededCards = [];
+
+        await factory.WithDbContextAsync(async (db, hasher) =>
+        {
+            owner = User.Create($"ms5_owner_{Guid.NewGuid():N}@example.com", hasher.Hash("Pass123!"), "MS5 Owner", null, null);
+            otherUser = User.Create($"ms5_other_{Guid.NewGuid():N}@example.com", hasher.Hash("Pass123!"), "MS5 Other", null, null);
+
+            var deck = Deck.Create("MS5 Tarot", "Tarot", "Test deck", DateTime.UtcNow);
+            seededCards = Enumerable.Range(0, 3)
+                .Select(i => Card.Create(deck.DeckId, $"MS5 Card {i}", "Major Arcana", i))
+                .ToList();
+
+            db.Users.AddRange(owner, otherUser);
+            db.Decks.Add(deck);
+            db.Cards.AddRange(seededCards);
+            await db.SaveChangesAsync();
+        });
+
+        using var ownerClient = factory.CreateAuthenticatedClient(owner!);
+        using var otherClient = factory.CreateAuthenticatedClient(otherUser!);
+
+        // 1. Initial save of 1-card base spread
+        var initialSave = await ownerClient.PostAsJsonAsync("/piles/save-fe-pile", new
+        {
+            cards = new[]
+            {
+                new { card_id = seededCards[0].CardId, reversed_card = false, position = 0 }
+            }
+        });
+        Assert.Equal(HttpStatusCode.OK, initialSave.StatusCode);
+        using var initJson = JsonDocument.Parse(await initialSave.Content.ReadAsStringAsync());
+        var pileId = initJson.RootElement.GetProperty("data").GetProperty("pile_id").GetGuid();
+
+        // 2. Update in-place with clarifier card & consultation messages
+        var updateSave = await ownerClient.PostAsJsonAsync("/piles/save-fe-pile", new
+        {
+            pile_id = pileId,
+            cards = new object[]
+            {
+                new { card_id = seededCards[0].CardId, reversed_card = false, position = 0 },
+                new { card_id = seededCards[1].CardId, reversed_card = true, position = 1, is_clarifier = true, slot_label = "Path A" }
+            },
+            consultation_messages = new object[]
+            {
+                new { role = "user", content = "Should I take Path A?" },
+                new { role = "assistant", content = "Path A favors steady pacing.", provider = "Gemini" }
+            }
+        });
+        Assert.Equal(HttpStatusCode.OK, updateSave.StatusCode);
+        using var updJson = JsonDocument.Parse(await updateSave.Content.ReadAsStringAsync());
+        Assert.Equal(pileId, updJson.RootElement.GetProperty("data").GetProperty("pile_id").GetGuid());
+
+        // 3. List still contains exactly 1 pile with has_consultation = true
+        var listResp = await ownerClient.GetAsync("/piles/list?page=1&pageSize=5");
+        Assert.Equal(HttpStatusCode.OK, listResp.StatusCode);
+        using var listJson = JsonDocument.Parse(await listResp.Content.ReadAsStringAsync());
+        var items = listJson.RootElement.GetProperty("data").GetProperty("items");
+        Assert.Equal(1, items.GetArrayLength());
+        Assert.True(items[0].GetProperty("has_consultation").GetBoolean());
+        Assert.Equal(2, items[0].GetProperty("pile_contents").GetArrayLength());
+
+        // 4. Detail endpoint returns clarifier metadata & consultation messages
+        var detailResp = await ownerClient.GetAsync($"/piles/{pileId}");
+        Assert.Equal(HttpStatusCode.OK, detailResp.StatusCode);
+        using var detailJson = JsonDocument.Parse(await detailResp.Content.ReadAsStringAsync());
+        var detail = detailJson.RootElement.GetProperty("data");
+        var cards = detail.GetProperty("cards");
+        Assert.True(cards[1].GetProperty("is_clarifier").GetBoolean());
+        Assert.Equal("Path A", cards[1].GetProperty("slot_label").GetString());
+        var messages = detail.GetProperty("consultation_messages");
+        Assert.Equal(2, messages.GetArrayLength());
+        Assert.Equal("Path A favors steady pacing.", messages[1].GetProperty("content").GetString());
+
+        // 5. PUT consultation endpoint updates transcript for owner and denies other user (404)
+        var otherPut = await otherClient.PutAsJsonAsync($"/piles/{pileId}/consultation", new
+        {
+            consultation_messages = new[] { new { role = "user", content = "Unauthorized" } }
+        });
+        Assert.Equal(HttpStatusCode.NotFound, otherPut.StatusCode);
+
+        var ownerPut = await ownerClient.PutAsJsonAsync($"/piles/{pileId}/consultation", new
+        {
+            consultation_messages = new object[]
+            {
+                new { role = "user", content = "Should I take Path A?" },
+                new { role = "assistant", content = "Path A favors steady pacing.", provider = "Gemini" },
+                new { role = "user", content = "What is step one?" },
+                new { role = "assistant", content = "Review the timeline calmly.", provider = "Groq" }
+            }
+        });
+        Assert.Equal(HttpStatusCode.OK, ownerPut.StatusCode);
+
+        var refreshedResp = await ownerClient.GetAsync($"/piles/{pileId}");
+        using var refreshedJson = JsonDocument.Parse(await refreshedResp.Content.ReadAsStringAsync());
+        Assert.Equal(4, refreshedJson.RootElement.GetProperty("data").GetProperty("consultation_messages").GetArrayLength());
+    }
 }

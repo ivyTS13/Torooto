@@ -24,7 +24,6 @@ function normalizeCitation(rawInner) {
 function renderInlineNodes(text, onCitationClick, keyPrefix) {
   if (!text) return null;
 
-  // Collapse immediate duplicate identical citations (e.g. "[Manual, p. 4] [Manual, p. 4]")
   const dedupedText = text.replace(
     /(\[[^[\]]+?,\s*p\.?\s*[\d,\s\-–]+\])\s*\1/gi,
     "$1",
@@ -51,7 +50,7 @@ function renderInlineNodes(text, onCitationClick, keyPrefix) {
       parts.push(
         <strong
           key={`${keyPrefix}-b-${tokenIdx++}`}
-          className="font-semibold text-[#FAF6EE]"
+          className="font-semibold text-ink"
         >
           {renderInlineWithCitationsOnly(
             inner,
@@ -65,7 +64,7 @@ function renderInlineNodes(text, onCitationClick, keyPrefix) {
       parts.push(
         <em
           key={`${keyPrefix}-i-${tokenIdx++}`}
-          className="italic text-[#DDD5C7]"
+          className="italic text-prose"
         >
           {inner}
         </em>,
@@ -74,7 +73,7 @@ function renderInlineNodes(text, onCitationClick, keyPrefix) {
       parts.push(
         <code
           key={`${keyPrefix}-c-${tokenIdx++}`}
-          className="rounded bg-white/[0.08] px-1.5 py-0.5 font-mono text-[12px] text-[#E2C686]"
+          className="bg-stone px-1.5 py-0.5 font-mono text-[12px] text-bronze"
         >
           {token.slice(1, -1)}
         </code>,
@@ -87,7 +86,7 @@ function renderInlineNodes(text, onCitationClick, keyPrefix) {
           type="button"
           title={`${title} (${pageLabel})`}
           onClick={() => onCitationClick?.()}
-          className="inline-flex items-center rounded bg-[#C5A059]/15 border border-[#C5A059]/30 px-1.5 py-0.5 mx-0.5 font-mono text-[11px] leading-none text-[#DFC285] hover:bg-[#C5A059]/25 transition-colors align-baseline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#C5A059]"
+          className="inline-flex items-center bg-stone border border-ink/15 px-1.5 py-0.5 mx-0.5 font-mono text-[11px] leading-none text-ink hover:border-ink/45 transition-colors align-baseline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ink"
         >
           {pageLabel}
         </button>,
@@ -129,7 +128,7 @@ function renderInlineWithCitationsOnly(text, onCitationClick, keyPrefix) {
         type="button"
         title={`${title} (${pageLabel})`}
         onClick={() => onCitationClick?.()}
-        className="inline-flex items-center rounded bg-[#C5A059]/15 border border-[#C5A059]/30 px-1.5 py-0.5 mx-0.5 font-mono text-[11px] leading-none text-[#DFC285] hover:bg-[#C5A059]/25 transition-colors align-baseline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#C5A059]"
+        className="inline-flex items-center bg-stone border border-ink/15 px-1.5 py-0.5 mx-0.5 font-mono text-[11px] leading-none text-ink hover:border-ink/45 transition-colors align-baseline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ink"
       >
         {pageLabel}
       </button>,
@@ -221,20 +220,20 @@ export default function RagMarkdownMessage({
   const cursor = isStreaming ? (
     <span
       aria-hidden="true"
-      className="inline-block w-[2px] h-[1em] bg-[#C5A059] align-middle ml-1 animate-pulse"
+      className="inline-block w-[2px] h-[1em] bg-ink align-middle ml-1 animate-pulse"
     />
   ) : null;
 
   return (
-    <div className="font-sans text-[14px] sm:text-[14.5px] leading-[1.68] text-[#EDE7DC] space-y-2.5">
+    <div className="font-sans text-[14px] leading-[1.68] text-prose space-y-2.5">
       {blocks.map((block, bIdx) => {
         const isLast = bIdx === blocks.length - 1;
 
         if (block.type === "heading") {
           const sizeClass =
             block.level === 1
-              ? "text-base font-semibold text-[#F7F3EB]"
-              : "text-[14.5px] font-semibold text-[#F7F3EB]";
+              ? "font-serif text-lg font-medium text-ink"
+              : "text-[14.5px] font-semibold text-ink";
           return (
             <h4 key={`b-${bIdx}`} className={`${sizeClass} pt-1`}>
               {renderInlineNodes(block.text, onCitationClick, `h-${bIdx}`)}
@@ -247,7 +246,7 @@ export default function RagMarkdownMessage({
           return (
             <ol
               key={`b-${bIdx}`}
-              className="list-decimal pl-5 space-y-1.5 marker:text-[#C5A059] marker:font-medium"
+              className="list-decimal pl-5 space-y-1.5 marker:text-bronze marker:font-medium"
             >
               {block.items.map((item, idx) => (
                 <li key={`ol-${bIdx}-${idx}`} className="pl-1">
@@ -267,7 +266,7 @@ export default function RagMarkdownMessage({
           return (
             <ul
               key={`b-${bIdx}`}
-              className="list-disc pl-5 space-y-1.5 marker:text-[#C5A059]/80"
+              className="list-disc pl-5 space-y-1.5 marker:text-umber"
             >
               {block.items.map((item, idx) => (
                 <li key={`ul-${bIdx}-${idx}`} className="pl-1">

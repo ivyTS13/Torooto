@@ -26,7 +26,7 @@ internal sealed class CardService(
     IValidator<CardCreateDto> createValidator,
     IValidator<CardUpdateDto> updateValidator) : ICardService
 {
-    private const string TarotDeckCacheKey = "tarot_deck";
+    private const string TarotDeckCacheKey = "tarot_deck_v2";
     private static readonly TimeSpan StaticMetadataCacheDuration = TimeSpan.FromHours(12);
     private static string DeckCardsCacheKey(Guid deckId) => $"deck_{deckId}";
 

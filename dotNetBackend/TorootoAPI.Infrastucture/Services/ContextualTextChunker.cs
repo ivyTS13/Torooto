@@ -1,16 +1,23 @@
 using System.Text;
+using System.Text.RegularExpressions;
 using TorootoAPI.Application.Interfaces;
 
 namespace TorootoAPI.Infrastucture.Services;
 
 /// <summary>
-/// Splits extracted PDF pages into overlapping ~400-token chunks while preserving page
-/// numbers, inferred section headings, and source prefixes for hybrid retrieval.
+/// Splits extracted PDF pages into atomic, heading-scoped chunks (~220 words) while
+/// preserving page numbers and preventing overlap bleed across different card entries or sections.
 /// </summary>
-public sealed class ContextualTextChunker : ITextChunker
+public sealed partial class ContextualTextChunker : ITextChunker
 {
-    private const int TargetWordsPerChunk = 300;
-    private const int OverlapWords = 50;
+    private const int TargetWordsPerChunk = 220;
+    private const int OverlapWords = 35;
+
+    [GeneratedRegex(@"^(?:Part\s+[IVXLCDM0-9]+\b|Section\s+\d+\b|\d+\s*[.)]\s+[A-Z]|(?:0|[IVXLCDM]+)\s*[-–—]\s+[A-Z]|(?:Ace|Two|Three|Four|Five|Six|Seven|Eight|Nine|Ten|Page|Knight|Queen|King)\s+of\s+(?:Wands|Cups|Swords|Pentacles)\b|Suit\s+of\s+(?:Wands|Cups|Swords|Pentacles)\b)", RegexOptions.IgnoreCase)]
+    private static partial Regex ExplicitHeadingRegex();
+
+    [GeneratedRegex(@"^Page\s+\d+\s+of\s+\d+\b", RegexOptions.IgnoreCase)]
+    private static partial Regex PageFooterRegex();
 
     public IReadOnlyList<ChunkCandidate> ChunkPages(string documentTitle, IReadOnlyList<PdfPageContent> pages)
     {
@@ -19,6 +26,8 @@ public sealed class ContextualTextChunker : ITextChunker
 
         var results = new List<ChunkCandidate>();
         string? activeHeading = null;
+        int activePage = pages[0].PageNumber;
+        var currentWords = new List<string>();
         var chunkIndex = 0;
 
         foreach (var page in pages)
@@ -26,41 +35,50 @@ public sealed class ContextualTextChunker : ITextChunker
             if (string.IsNullOrWhiteSpace(page.Text))
                 continue;
 
-            var paragraphs = page.Text
-                .Split("\n\n", StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            var lines = page.Text
+                .Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 
-            var currentWords = new List<string>();
-
-            foreach (var paragraph in paragraphs)
+            foreach (var rawLine in lines)
             {
-                if (LooksLikeHeading(paragraph))
+                var line = rawLine.TrimStart('#', ' ').Trim();
+                if (string.IsNullOrWhiteSpace(line) || PageFooterRegex().IsMatch(line))
+                    continue;
+
+                if (LooksLikeHeading(line))
                 {
                     if (currentWords.Count > 0)
                     {
-                        EmitChunk(documentTitle, page.PageNumber, activeHeading, currentWords, results, ref chunkIndex);
-                        currentWords = TakeTailOverlap(currentWords);
+                        EmitChunk(documentTitle, activePage, activeHeading, currentWords, results, ref chunkIndex);
+                        currentWords = []; // Never bleed overlap across distinct cards or sections
                     }
 
-                    activeHeading = paragraph.Length > 255 ? paragraph[..255] : paragraph;
+                    activeHeading = line.Length > 255 ? line[..255] : line;
+                    activePage = page.PageNumber;
                     continue;
                 }
 
-                var words = paragraph.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+                if (currentWords.Count == 0)
+                {
+                    activePage = page.PageNumber;
+                }
+
+                var words = line.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
                 foreach (var word in words)
                 {
                     currentWords.Add(word);
                     if (currentWords.Count >= TargetWordsPerChunk)
                     {
-                        EmitChunk(documentTitle, page.PageNumber, activeHeading, currentWords, results, ref chunkIndex);
+                        EmitChunk(documentTitle, activePage, activeHeading, currentWords, results, ref chunkIndex);
                         currentWords = TakeTailOverlap(currentWords);
+                        activePage = page.PageNumber;
                     }
                 }
             }
+        }
 
-            if (currentWords.Count > 0 && !(results.Count > 0 && currentWords.Count <= OverlapWords))
-            {
-                EmitChunk(documentTitle, page.PageNumber, activeHeading, currentWords, results, ref chunkIndex);
-            }
+        if (currentWords.Count > 0)
+        {
+            EmitChunk(documentTitle, activePage, activeHeading, currentWords, results, ref chunkIndex);
         }
 
         return results;
@@ -112,15 +130,35 @@ public sealed class ContextualTextChunker : ITextChunker
         return words.GetRange(words.Count - OverlapWords, OverlapWords);
     }
 
-    private static bool LooksLikeHeading(string paragraph)
+    private static bool LooksLikeHeading(string line)
     {
-        if (paragraph.Contains('\n') || paragraph.Length < 4 || paragraph.Length > 72)
+        if (line.Length is < 4 or > 80)
             return false;
 
-        if (paragraph.EndsWith('.') || paragraph.EndsWith(',') || paragraph.EndsWith(';'))
+        // Exclude list bullets and inline label-value lines
+        if (line.StartsWith('-') || line.StartsWith('•') || line.StartsWith('*'))
             return false;
 
-        var wordCount = paragraph.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length;
-        return wordCount is >= 1 and <= 9;
+        if (line.Contains(": ", StringComparison.Ordinal))
+            return false;
+
+        if (line.EndsWith('.') || line.EndsWith(',') || line.EndsWith(';') || line.EndsWith('?') || line.EndsWith('!'))
+            return false;
+
+        var wordCount = line.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length;
+        if (wordCount is < 1 or > 10)
+            return false;
+
+        if (ExplicitHeadingRegex().IsMatch(line))
+            return true;
+
+        // Reject table-like pipe rows or long numeric fragments
+        if (line.Contains('|', StringComparison.Ordinal) || line.All(ch => char.IsDigit(ch) || char.IsWhiteSpace(ch)))
+            return false;
+
+        // Conservative Title Case heuristic for clean PDF subheadings
+        var words = line.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        var capitalized = words.Count(w => char.IsUpper(w[0]) || char.IsDigit(w[0]));
+        return wordCount is >= 2 and <= 7 && capitalized >= Math.Ceiling(wordCount * 0.7);
     }
 }

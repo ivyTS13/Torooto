@@ -2,6 +2,8 @@ import React, { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { Loader2, X } from "lucide-react";
 import useRagAdminStore from "../../stores/ragAdminStore";
+import useLocaleStore from "../../stores/localeStore";
+import { t } from "../../i18n/translations";
 
 const DEFAULT_FORM = {
   is_enabled: true,
@@ -42,15 +44,15 @@ function mapPolicyToForm(policy) {
 
 function RuleSwitch({ id, label, description, checked, onChange }) {
   return (
-    <div className="flex items-start justify-between gap-4 rounded-sm border border-white/[0.08] bg-[#131217] p-4">
+    <div className="flex items-start justify-between gap-4 py-3.5 border-b border-ink/08 last:border-b-0">
       <div className="min-w-0">
         <label
           htmlFor={id}
-          className="block font-sans text-sm font-medium text-[#F5F0E6] cursor-pointer"
+          className="block font-sans text-sm font-medium text-ink cursor-pointer"
         >
           {label}
         </label>
-        <p className="mt-1 font-sans text-xs text-[#9E9689] leading-relaxed">
+        <p className="mt-0.5 font-sans text-xs text-umber leading-relaxed">
           {description}
         </p>
       </div>
@@ -60,17 +62,17 @@ function RuleSwitch({ id, label, description, checked, onChange }) {
         role="switch"
         aria-checked={checked}
         onClick={() => onChange(!checked)}
-        className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-sm border transition-colors duration-200 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#C5A059] ${
+        className={`relative inline-flex h-6 w-11 shrink-0 items-center border transition-colors duration-200 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ink ${
           checked
-            ? "border-[#C5A059] bg-[#C5A059]/25"
-            : "border-white/[0.16] bg-[#0B0A0E]"
+            ? "border-ink bg-ink"
+            : "border-ink/25 bg-surface"
         }`}
       >
         <span
-          className={`inline-block h-4 w-4 rounded-[2px] transition-transform duration-200 ${
+          className={`inline-block h-4 w-4 transition-transform duration-200 ${
             checked
-              ? "translate-x-5 bg-[#C5A059]"
-              : "translate-x-1 bg-[#8E867B]"
+              ? "translate-x-5 bg-canvas"
+              : "translate-x-1 bg-umber"
           }`}
         />
       </button>
@@ -94,11 +96,11 @@ function NumberRuleField({
       <div className="flex items-baseline justify-between gap-2">
         <label
           htmlFor={id}
-          className="block font-sans text-xs font-medium text-[#CFC7BA]"
+          className="block font-sans text-xs font-medium text-ink"
         >
           {label}
         </label>
-        <span className="font-mono text-[11px] text-[#8E867B] tabular-nums">
+        <span className="font-mono text-[11px] text-muted tabular-nums">
           {min}–{max}
         </span>
       </div>
@@ -115,10 +117,10 @@ function NumberRuleField({
             step < 1 ? parseFloat(e.target.value) : parseInt(e.target.value, 10);
           onChange(Number.isNaN(parsed) ? 0 : parsed);
         }}
-        className="w-full rounded-sm border border-white/[0.1] bg-[#0B0A0E] px-3 py-2 font-mono text-sm tabular-nums text-[#F5F0E6] transition-colors focus:border-[#C5A059] focus:outline-none disabled:opacity-45 disabled:cursor-not-allowed"
+        className="w-full border border-ink/18 bg-surface px-3 py-2 font-mono text-base md:text-sm tabular-nums text-ink transition-colors focus:border-ink focus:outline-none disabled:opacity-45 disabled:cursor-not-allowed"
       />
       {helper && (
-        <p className="font-sans text-xs text-[#8E867B] leading-relaxed">
+        <p className="font-sans text-xs text-umber leading-relaxed">
           {helper}
         </p>
       )}
@@ -127,6 +129,7 @@ function NumberRuleField({
 }
 
 export default function RagSettings() {
+  const locale = useLocaleStore((s) => s.locale);
   const policy = useRagAdminStore((s) => s.policy);
   const isLoading = useRagAdminStore((s) => s.isLoading);
   const isSaving = useRagAdminStore((s) => s.isSaving);
@@ -171,52 +174,57 @@ export default function RagSettings() {
     const result = await updatePolicy(formData);
     if (result.success) {
       setFormData(mapPolicyToForm(result.data));
-      setSaveNotice("Archive AI rules updated and synced to cache.");
+      setSaveNotice(t(locale, "adminSettings.savedNotice"));
     }
   };
 
+  const intlLocale =
+    locale === "zh-TW" ? "zh-TW" : locale === "vi" ? "vi-VN" : "en-US";
   const formattedUpdatedAt = policy?.updated_at
-    ? new Date(policy.updated_at).toLocaleString()
+    ? new Date(policy.updated_at).toLocaleString(intlLocale)
     : "—";
 
   return (
-    <div className="p-4 sm:p-6 md:p-8 max-w-6xl mx-auto font-sans text-[#EDE7DC] space-y-6">
-      <header className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6 border-b border-white/[0.08]">
+    <div className="w-full flex-1 flex flex-col font-sans text-ink">
+      <header className="flex flex-col md:flex-row md:items-center justify-between gap-4 px-5 sm:px-6 lg:px-8 py-5 border-b border-ink/10">
         <div>
-          <h1 className="font-display text-2xl sm:text-3xl tracking-[0.06em] uppercase text-[#F7F3EB]">
-            AI &amp; RAG Settings
+          <h1 className="font-serif text-3xl font-normal text-ink">
+            {t(locale, "adminSettings.title")}
           </h1>
-          <p className="text-sm text-[#9E9689] mt-1">
-            Control usage quotas, model failover, hybrid retrieval bounds, and PDF upload caps.
+          <p className="text-sm text-umber mt-0.5">
+            {t(locale, "adminSettings.subtitle")}
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-4">
+        <div className="flex flex-wrap items-center gap-3">
           {policy && (
-            <span className="font-mono text-xs text-[#9E9689] tabular-nums">
-              Knowledge v{policy.knowledge_version} ·{" "}
+            <span className="font-mono text-xs text-umber tabular-nums">
+              {t(locale, "adminSettings.knowledgeVersion", {
+                version: policy.knowledge_version,
+              })}{" "}
+              ·{" "}
               <span
                 className={
-                  formData.is_enabled
-                    ? "text-emerald-300"
-                    : "text-[#E4B8B0]"
+                  formData.is_enabled ? "text-sage" : "text-carmine"
                 }
               >
-                {formData.is_enabled ? "Active" : "Paused"}
+                {formData.is_enabled
+                  ? t(locale, "adminSettings.statusActive")
+                  : t(locale, "adminSettings.statusPaused")}
               </span>
             </span>
           )}
           <Link
             to="/admin/rag/documents"
-            className="rounded-sm border border-white/[0.12] bg-[#131217] hover:border-[#C5A059]/60 px-3.5 py-1.5 text-xs font-medium text-[#F5F0E6] transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#C5A059]"
+            className="border border-ink/18 bg-surface hover:bg-stone px-3.5 py-1.5 text-xs font-medium text-ink transition-colors"
           >
-            PDF Library
+            {t(locale, "adminSettings.pdfLibrary")}
           </Link>
           <Link
             to="/admin/rag/reports"
-            className="rounded-sm border border-white/[0.12] bg-[#131217] hover:border-[#C5A059]/60 px-3.5 py-1.5 text-xs font-medium text-[#F5F0E6] transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#C5A059]"
+            className="border border-ink/18 bg-surface hover:bg-stone px-3.5 py-1.5 text-xs font-medium text-ink transition-colors"
           >
-            Usage &amp; Security
+            {t(locale, "adminSettings.usageSecurity")}
           </Link>
         </div>
       </header>
@@ -225,14 +233,14 @@ export default function RagSettings() {
         <div
           role="alert"
           aria-live="polite"
-          className="border-l-2 border-[#8B3A32] bg-[#5E1914]/25 px-4 py-3 flex items-center justify-between gap-4 text-sm text-[#F2DCD8]"
+          className="border-b border-carmine/25 bg-carmine/[0.08] px-5 sm:px-6 lg:px-8 py-3 flex items-center justify-between gap-4 text-sm text-carmine"
         >
           <span className="break-words">{error}</span>
           <button
             type="button"
-            aria-label="Dismiss error"
+            aria-label={t(locale, "adminSettings.dismissErrorAria")}
             onClick={clearError}
-            className="text-[#9E9689] hover:text-[#F5F0E6] rounded-sm p-1 shrink-0 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#C5A059]"
+            className="text-umber hover:text-ink p-1 shrink-0"
           >
             <X size={15} />
           </button>
@@ -243,14 +251,14 @@ export default function RagSettings() {
         <div
           role="status"
           aria-live="polite"
-          className="border-l-2 border-[#C5A059] bg-[#C5A059]/10 px-4 py-3 flex items-center justify-between gap-4 text-sm text-[#F5F0E6]"
+          className="border-b border-ink/10 bg-stone/70 px-5 sm:px-6 lg:px-8 py-3 flex items-center justify-between gap-4 text-sm text-ink"
         >
           <span>{saveNotice}</span>
           <button
             type="button"
-            aria-label="Dismiss confirmation"
+            aria-label={t(locale, "adminSettings.dismissNoticeAria")}
             onClick={() => setSaveNotice(null)}
-            className="text-[#9E9689] hover:text-[#F5F0E6] rounded-sm p-1 shrink-0 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#C5A059]"
+            className="text-umber hover:text-ink p-1 shrink-0"
           >
             <X size={15} />
           </button>
@@ -258,88 +266,92 @@ export default function RagSettings() {
       )}
 
       {isLoading && !policy ? (
-        <div className="rounded-sm border border-white/[0.08] bg-[#131217] py-20 flex flex-col items-center justify-center gap-3">
-          <Loader2
-            className="animate-spin text-[#C5A059]"
-            size={24}
-            strokeWidth={1.7}
-          />
-          <p className="text-xs text-[#9E9689]">Loading guardrail policy…</p>
+        <div className="py-24 flex flex-col items-center justify-center gap-3">
+          <Loader2 className="animate-spin text-ink" size={24} strokeWidth={1.7} />
+          <p className="text-xs text-umber">
+            {t(locale, "adminSettings.loading")}
+          </p>
         </div>
       ) : (
-        <form onSubmit={handleSubmit} className="divide-y divide-white/[0.08]">
+        <form onSubmit={handleSubmit} className="flex-1 flex flex-col divide-y divide-ink/10">
           {/* Section 1 */}
-          <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 py-6 first:pt-2">
+          <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 px-5 sm:px-6 lg:px-8 py-7">
             <div className="lg:col-span-4 space-y-1">
-              <h2 className="text-sm font-semibold text-[#F5F0E6]">
-                Service &amp; Provider Routing
+              <h2 className="text-sm font-semibold text-ink">
+                {t(locale, "adminSettings.secRoutingTitle")}
               </h2>
-              <p className="text-xs text-[#9E9689] leading-relaxed">
-                Pause all live AI consultations or control how primary and fallback providers fail over.
+              <p className="text-xs text-umber leading-relaxed max-w-[34ch]">
+                {t(locale, "adminSettings.secRoutingDesc")}
               </p>
             </div>
 
             <div className="lg:col-span-8 space-y-4">
-              <RuleSwitch
-                id="rag-is-enabled"
-                label="Enable AI Archive Consultations"
-                description="Master switch. When off, card meanings still display directly from the database."
-                checked={formData.is_enabled}
-                onChange={(val) => setFormData({ ...formData, is_enabled: val })}
-              />
+              <div className="divide-y divide-ink/08">
+                <RuleSwitch
+                  id="rag-is-enabled"
+                  label={t(locale, "adminSettings.enableLabel")}
+                  description={t(locale, "adminSettings.enableDesc")}
+                  checked={formData.is_enabled}
+                  onChange={(val) => setFormData({ ...formData, is_enabled: val })}
+                />
 
-              <div className="rounded-sm border border-white/[0.08] bg-[#131217] p-4 space-y-1.5">
-                <label
-                  htmlFor="rag-primary-provider"
-                  className="block text-xs font-medium text-[#CFC7BA]"
-                >
-                  Primary Free-Tier LLM Provider
-                </label>
-                <select
-                  id="rag-primary-provider"
-                  value={formData.primary_provider}
-                  onChange={(e) =>
-                    setFormData({ ...formData, primary_provider: e.target.value })
+                <div className="py-4 space-y-1.5 max-w-md">
+                  <label
+                    htmlFor="rag-primary-provider"
+                    className="block text-xs font-medium text-ink"
+                  >
+                    {t(locale, "adminSettings.primaryProvider")}
+                  </label>
+                  <select
+                    id="rag-primary-provider"
+                    value={formData.primary_provider}
+                    onChange={(e) =>
+                      setFormData({ ...formData, primary_provider: e.target.value })
+                    }
+                    className="w-full border border-ink/18 bg-surface px-3 py-2 text-base md:text-sm text-ink focus:border-ink focus:outline-none"
+                  >
+                    <option value="Gemini">
+                      {t(locale, "adminSettings.providerGemini")}
+                    </option>
+                    <option value="Groq">
+                      {t(locale, "adminSettings.providerGroq")}
+                    </option>
+                  </select>
+                </div>
+
+                <RuleSwitch
+                  id="rag-enable-fallback"
+                  label={t(locale, "adminSettings.fallbackLabel")}
+                  description={t(locale, "adminSettings.fallbackDesc")}
+                  checked={formData.enable_fallback}
+                  onChange={(val) =>
+                    setFormData({ ...formData, enable_fallback: val })
                   }
-                  className="w-full rounded-sm border border-white/[0.1] bg-[#0B0A0E] px-3 py-2 text-sm text-[#F5F0E6] focus:border-[#C5A059] focus:outline-none"
-                >
-                  <option value="Gemini">Google Gemini (Free Tier)</option>
-                  <option value="Groq">Groq Inference (Free Tier)</option>
-                </select>
+                />
               </div>
-
-              <RuleSwitch
-                id="rag-enable-fallback"
-                label="Automatic Provider Failover"
-                description="Fail over automatically between Gemini and Groq on rate limits or timeouts."
-                checked={formData.enable_fallback}
-                onChange={(val) =>
-                  setFormData({ ...formData, enable_fallback: val })
-                }
-              />
             </div>
           </section>
 
           {/* Section 2 */}
-          <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 py-7">
+          <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 px-5 sm:px-6 lg:px-8 py-7">
             <div className="lg:col-span-4 space-y-1">
-              <h2 className="text-sm font-semibold text-[#F5F0E6]">
-                Quotas &amp; Access
+              <h2 className="text-sm font-semibold text-ink">
+                {t(locale, "adminSettings.secQuotasTitle")}
               </h2>
-              <p className="text-xs text-[#9E9689] leading-relaxed">
-                Fair-use limits per account, global daily free-tier cap, and cooldown intervals.
+              <p className="text-xs text-umber leading-relaxed max-w-[34ch]">
+                {t(locale, "adminSettings.secQuotasDesc")}
               </p>
             </div>
 
-            <div className="lg:col-span-8 rounded-sm border border-white/[0.08] bg-[#131217] p-5 space-y-5">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="lg:col-span-8 space-y-5">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
                 <NumberRuleField
                   id="rag-daily-user"
-                  label="Daily Limit / User"
+                  label={t(locale, "adminSettings.dailyUserLabel")}
                   min={0}
                   max={100}
                   value={formData.daily_limit_per_user}
-                  helper="Cached repeat readings never consume quota."
+                  helper={t(locale, "adminSettings.dailyUserHelper")}
                   onChange={(val) =>
                     setFormData({ ...formData, daily_limit_per_user: val })
                   }
@@ -347,85 +359,87 @@ export default function RagSettings() {
 
                 <NumberRuleField
                   id="rag-global-daily"
-                  label="Global Daily Cap"
+                  label={t(locale, "adminSettings.globalDailyLabel")}
                   min={0}
                   max={5000}
                   value={formData.global_daily_limit}
-                  helper="Protects shared API budget across all users."
+                  helper={t(locale, "adminSettings.globalDailyHelper")}
                   onChange={(val) =>
                     setFormData({ ...formData, global_daily_limit: val })
                   }
                 />
+
+                <NumberRuleField
+                  id="rag-cooldown"
+                  label={t(locale, "adminSettings.cooldownLabel")}
+                  min={0}
+                  max={3600}
+                  value={formData.cooldown_seconds}
+                  helper={t(locale, "adminSettings.cooldownHelper")}
+                  onChange={(val) =>
+                    setFormData({ ...formData, cooldown_seconds: val })
+                  }
+                />
               </div>
 
-              <NumberRuleField
-                id="rag-cooldown"
-                label="Cooldown Between Requests (Seconds)"
-                min={0}
-                max={3600}
-                value={formData.cooldown_seconds}
-                helper="Minimum wait time between uncached live requests."
-                onChange={(val) =>
-                  setFormData({ ...formData, cooldown_seconds: val })
-                }
-              />
-
-              <div className="border-t border-white/[0.08] pt-4 space-y-4">
+              <div className="border-t border-ink/08 pt-2">
                 <RuleSwitch
                   id="rag-allow-guest"
-                  label="Allow Anonymous Guest Consultations"
-                  description="When disabled, seekers must sign in before using Consult the Archive or Guide."
+                  label={t(locale, "adminSettings.allowGuestLabel")}
+                  description={t(locale, "adminSettings.allowGuestDesc")}
                   checked={formData.allow_guest_access}
                   onChange={(val) =>
                     setFormData({ ...formData, allow_guest_access: val })
                   }
                 />
 
-                <NumberRuleField
-                  id="rag-guest-limit"
-                  label="Guest Daily Limit / Hashed IP"
-                  min={0}
-                  max={20}
-                  disabled={!formData.allow_guest_access}
-                  value={formData.guest_daily_limit_per_ip}
-                  onChange={(val) =>
-                    setFormData({ ...formData, guest_daily_limit_per_ip: val })
-                  }
-                />
+                <div className="max-w-xs pt-3">
+                  <NumberRuleField
+                    id="rag-guest-limit"
+                    label={t(locale, "adminSettings.guestLimitLabel")}
+                    min={0}
+                    max={20}
+                    disabled={!formData.allow_guest_access}
+                    value={formData.guest_daily_limit_per_ip}
+                    onChange={(val) =>
+                      setFormData({ ...formData, guest_daily_limit_per_ip: val })
+                    }
+                  />
+                </div>
               </div>
             </div>
           </section>
 
           {/* Section 3 */}
-          <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 py-7">
+          <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 px-5 sm:px-6 lg:px-8 py-7">
             <div className="lg:col-span-4 space-y-1">
-              <h2 className="text-sm font-semibold text-[#F5F0E6]">
-                Retrieval &amp; Output Bounds
+              <h2 className="text-sm font-semibold text-ink">
+                {t(locale, "adminSettings.secRetrievalTitle")}
               </h2>
-              <p className="text-xs text-[#9E9689] leading-relaxed">
-                Tune how many archive passages are matched and how long prompts and responses can be.
+              <p className="text-xs text-umber leading-relaxed max-w-[34ch]">
+                {t(locale, "adminSettings.secRetrievalDesc")}
               </p>
             </div>
 
-            <div className="lg:col-span-8 rounded-sm border border-white/[0.08] bg-[#131217] p-5 grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="lg:col-span-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
               <NumberRuleField
                 id="rag-top-k"
-                label="Top-K Passages"
+                label={t(locale, "adminSettings.topKLabel")}
                 min={1}
                 max={12}
                 value={formData.top_k}
-                helper="Passages retrieved per consultation."
+                helper={t(locale, "adminSettings.topKHelper")}
                 onChange={(val) => setFormData({ ...formData, top_k: val })}
               />
 
               <NumberRuleField
                 id="rag-min-similarity"
-                label="Min Similarity"
+                label={t(locale, "adminSettings.minSimLabel")}
                 min={0.1}
                 max={0.95}
                 step={0.05}
                 value={formData.min_similarity_threshold}
-                helper="Filters low-relevance vector matches."
+                helper={t(locale, "adminSettings.minSimHelper")}
                 onChange={(val) =>
                   setFormData({ ...formData, min_similarity_threshold: val })
                 }
@@ -433,7 +447,7 @@ export default function RagSettings() {
 
               <NumberRuleField
                 id="rag-max-question"
-                label="Max Question Characters"
+                label={t(locale, "adminSettings.maxQuestionLabel")}
                 min={50}
                 max={1000}
                 value={formData.max_question_length}
@@ -444,7 +458,7 @@ export default function RagSettings() {
 
               <NumberRuleField
                 id="rag-max-tokens"
-                label="Max Output Tokens"
+                label={t(locale, "adminSettings.maxTokensLabel")}
                 min={100}
                 max={4096}
                 value={formData.max_output_tokens}
@@ -456,23 +470,25 @@ export default function RagSettings() {
           </section>
 
           {/* Section 4 */}
-          <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 py-7">
+          <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 px-5 sm:px-6 lg:px-8 py-7">
             <div className="lg:col-span-4 space-y-1">
-              <h2 className="text-sm font-semibold text-[#F5F0E6]">
-                PDF Ingestion Limits
+              <h2 className="text-sm font-semibold text-ink">
+                {t(locale, "adminSettings.secPdfTitle")}
               </h2>
-              <p className="text-xs text-[#9E9689] leading-relaxed">
-                Cap uploaded PDF size and page count to protect memory and database storage.
+              <p className="text-xs text-umber leading-relaxed max-w-[34ch]">
+                {t(locale, "adminSettings.secPdfDesc")}
               </p>
-              <p className="font-mono text-[11px] text-[#8E867B] pt-2 tabular-nums">
-                Last saved: {formattedUpdatedAt}
+              <p className="font-mono text-[11px] text-muted pt-1 tabular-nums">
+                {t(locale, "adminSettings.lastSaved", {
+                  date: formattedUpdatedAt,
+                })}
               </p>
             </div>
 
-            <div className="lg:col-span-8 rounded-sm border border-white/[0.08] bg-[#131217] p-5 grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="lg:col-span-8 grid grid-cols-1 sm:grid-cols-2 gap-5 max-w-lg">
               <NumberRuleField
                 id="rag-max-pdf-mb"
-                label="Max PDF Size (MB)"
+                label={t(locale, "adminSettings.maxPdfMbLabel")}
                 min={1}
                 max={25}
                 value={formData.max_pdf_size_mb}
@@ -483,7 +499,7 @@ export default function RagSettings() {
 
               <NumberRuleField
                 id="rag-max-pdf-pages"
-                label="Max PDF Pages"
+                label={t(locale, "adminSettings.maxPdfPagesLabel")}
                 min={1}
                 max={300}
                 value={formData.max_pdf_pages}
@@ -494,12 +510,12 @@ export default function RagSettings() {
             </div>
           </section>
 
-          {/* Sticky Bottom Save Bar */}
-          <div className="sticky bottom-3 z-20 rounded-sm border border-white/[0.12] bg-[#16151C]/95 backdrop-blur-sm p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xl">
-            <p className="text-xs text-[#9E9689]">
+          {/* Flush Sticky Bottom Save Bar */}
+          <div className="sticky bottom-0 z-20 mt-auto border-t border-ink/12 bg-canvas px-5 sm:px-6 lg:px-8 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <p className="text-xs text-umber">
               {isDirty
-                ? "You have unsaved changes."
-                : "All guardrails match active policy."}
+                ? t(locale, "adminSettings.unsavedChanges")
+                : t(locale, "adminSettings.syncedPolicy")}
             </p>
 
             <div className="flex items-center gap-2.5">
@@ -507,18 +523,22 @@ export default function RagSettings() {
                 type="button"
                 onClick={handleReset}
                 disabled={!isDirty || isSaving}
-                className="rounded-sm border border-white/[0.12] bg-[#1E1C25] px-3.5 py-2 text-xs font-medium text-[#CFC7BA] hover:text-[#F5F0E6] disabled:opacity-40 transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#C5A059]"
+                className="border border-ink/18 bg-surface px-3.5 py-2 text-xs font-medium text-ink hover:bg-stone disabled:opacity-40 transition-colors"
               >
-                Discard
+                {t(locale, "adminSettings.discard")}
               </button>
 
               <button
                 type="submit"
                 disabled={!isDirty || isSaving}
-                className="inline-flex items-center gap-1.5 rounded-sm bg-[#C5A059] hover:bg-[#D2B06B] disabled:opacity-45 px-4 py-2 text-xs font-semibold text-[#0B0A0E] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E8E2D5]"
+                className="inline-flex items-center gap-1.5 bg-ink hover:bg-ink-hover disabled:opacity-40 px-4 py-2 text-xs font-medium text-canvas transition-colors"
               >
                 {isSaving && <Loader2 size={14} className="animate-spin" />}
-                <span>{isSaving ? "Saving…" : "Save Rules"}</span>
+                <span>
+                  {isSaving
+                    ? t(locale, "adminSettings.saving")
+                    : t(locale, "adminSettings.saveRules")}
+                </span>
               </button>
             </div>
           </div>

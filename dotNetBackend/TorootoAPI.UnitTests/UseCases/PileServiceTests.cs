@@ -33,7 +33,8 @@ public sealed class PileServiceTests
             _cacheService.Object,
             _mapper,
             new CreatePileRequestDtoValidator(),
-            new SavePileRequestDtoValidator());
+            new SavePileRequestDtoValidator(),
+            new UpdatePileConsultationRequestDtoValidator());
     }
 
     [Fact]
@@ -56,7 +57,7 @@ public sealed class PileServiceTests
         var originalOrderIds = cachedCards.Select(c => c.CardId).ToList();
 
         _cacheService
-            .Setup(c => c.GetAsync<List<CardResponseDto>>("tarot_deck", It.IsAny<CancellationToken>()))
+            .Setup(c => c.GetAsync<List<CardResponseDto>>("tarot_deck_v2", It.IsAny<CancellationToken>()))
             .ReturnsAsync(cachedCards);
 
         _pileRepo
@@ -94,7 +95,7 @@ public sealed class PileServiceTests
             .ToList();
 
         _cacheService
-            .Setup(c => c.GetAsync<List<CardResponseDto>>("tarot_deck", It.IsAny<CancellationToken>()))
+            .Setup(c => c.GetAsync<List<CardResponseDto>>("tarot_deck_v2", It.IsAny<CancellationToken>()))
             .ReturnsAsync((List<CardResponseDto>?)null);
 
         _pileRepo
@@ -114,7 +115,7 @@ public sealed class PileServiceTests
 
         _cacheService.Verify(
             c => c.SetAsync(
-                "tarot_deck",
+                "tarot_deck_v2",
                 It.Is<List<CardResponseDto>>(list => list.Count == 78),
                 TimeSpan.FromHours(12),
                 null,
@@ -130,7 +131,7 @@ public sealed class PileServiceTests
         Assert.Equal(ErrorType.Validation, invalidResult.Error.Type);
 
         _cacheService
-            .Setup(c => c.GetAsync<List<CardResponseDto>>("tarot_deck", It.IsAny<CancellationToken>()))
+            .Setup(c => c.GetAsync<List<CardResponseDto>>("tarot_deck_v2", It.IsAny<CancellationToken>()))
             .ReturnsAsync([]);
 
         _pileRepo
@@ -242,5 +243,92 @@ public sealed class PileServiceTests
         Assert.Equal(12, result.Value.TotalCount);
         Assert.Equal(3, result.Value.TotalPages);
         Assert.Single(result.Value.Items);
+    }
+
+    [Fact]
+    public async Task SaveFrontendPileAsync_Updates_Existing_Pile_InPlace_With_Clarifiers_And_Messages()
+    {
+        var userId = Guid.NewGuid();
+        var card1 = Guid.NewGuid();
+        var card2 = Guid.NewGuid();
+        var existingPile = Pile.Create(userId, DateTime.UtcNow, [(card1, 0, false)]);
+
+        _cardRepo
+            .Setup(r => r.AllCardsExistAsync(It.IsAny<IReadOnlyCollection<Guid>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(true);
+        _pileRepo
+            .Setup(r => r.GetPileForUpdateAsync(existingPile.PileId, userId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(existingPile);
+
+        IReadOnlyCollection<PileContent>? addedContents = null;
+        _pileRepo
+            .Setup(r => r.UpdatePileAsync(existingPile, It.IsAny<IReadOnlyCollection<PileContent>>(), It.IsAny<CancellationToken>()))
+            .Callback<Pile, IReadOnlyCollection<PileContent>, CancellationToken>((_, added, _) => addedContents = added)
+            .Returns(Task.CompletedTask);
+
+        var request = new SavePileRequestDto(
+        [
+            new FeCardRequestDto(card1, false, 0),
+            new FeCardRequestDto(card2, true, 1, IsClarifier: true, SlotLabel: "Path A")
+        ],
+        PileId: existingPile.PileId,
+        ConsultationMessages:
+        [
+            new PileConsultationMessageDto("user", "Which path is steadier?"),
+            new PileConsultationMessageDto("assistant", "Path A offers clearer grounding.", Provider: "Gemini")
+        ]);
+
+        var result = await _sut.SaveFrontendPileAsync(userId, request);
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal(existingPile.PileId, result.Value.PileId);
+        Assert.NotNull(addedContents);
+        Assert.Single(addedContents!);
+        var clarifier = addedContents!.Single();
+        Assert.True(clarifier.IsClarifier);
+        Assert.Equal("Path A", clarifier.SlotLabel);
+        Assert.NotNull(existingPile.ConsultationMessages);
+        Assert.Equal(2, existingPile.ConsultationMessages!.Count);
+        _pileRepo.Verify(r => r.CreatePileAsync(It.IsAny<Pile>(), It.IsAny<CancellationToken>()), Times.Never);
+        _cacheService.Verify(c => c.RemoveByPatternAsync($"piles_user_{userId}_*", It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task UpdatePileConsultationAsync_Enforces_Ownership_And_Replaces_Messages()
+    {
+        var ownerId = Guid.NewGuid();
+        var otherId = Guid.NewGuid();
+        var pile = Pile.Create(ownerId, DateTime.UtcNow, [(Guid.NewGuid(), 0, false)]);
+
+        _pileRepo
+            .Setup(r => r.GetPileForUpdateAsync(pile.PileId, otherId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync((Pile?)null);
+
+        var denied = await _sut.UpdatePileConsultationAsync(
+            pile.PileId,
+            otherId,
+            new UpdatePileConsultationRequestDto([new PileConsultationMessageDto("user", "Steal")]));
+        Assert.True(denied.IsFailure);
+        Assert.Equal(ErrorType.NotFound, denied.Error.Type);
+
+        _pileRepo
+            .Setup(r => r.GetPileForUpdateAsync(pile.PileId, ownerId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(pile);
+        _pileRepo
+            .Setup(r => r.UpdatePileAsync(pile, It.IsAny<IReadOnlyCollection<PileContent>>(), It.IsAny<CancellationToken>()))
+            .Returns(Task.CompletedTask);
+
+        var allowed = await _sut.UpdatePileConsultationAsync(
+            pile.PileId,
+            ownerId,
+            new UpdatePileConsultationRequestDto(
+            [
+                new PileConsultationMessageDto("user", "What is next?"),
+                new PileConsultationMessageDto("assistant", "Move deliberately.", Provider: "Groq")
+            ]));
+
+        Assert.True(allowed.IsSuccess);
+        Assert.Equal(2, pile.ConsultationMessages!.Count);
+        Assert.Equal("Groq", pile.ConsultationMessages[1].Provider);
     }
 }

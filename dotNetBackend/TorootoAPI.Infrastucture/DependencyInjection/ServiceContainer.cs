@@ -85,7 +85,9 @@ public static class ServiceContainer
         });
         services.AddScoped<IKnowledgeSearchService, PostgresHybridSearchService>();
         services.AddScoped<IRagQuotaGuard, RedisRagQuotaGuard>();
-        services.AddSingleton<ILlmStreamingRouter, ResilientLlmRouter>();
+        services.AddSingleton<ResilientLlmRouter>();
+        services.AddSingleton<ILlmStreamingRouter>(sp => sp.GetRequiredService<ResilientLlmRouter>());
+        services.AddSingleton<ILlmToolAgentRouter>(sp => sp.GetRequiredService<ResilientLlmRouter>());
 
         var rawRedisConnection = config.GetConnectionString("RedisConnection");
         var redisConnectionString = string.IsNullOrWhiteSpace(rawRedisConnection)

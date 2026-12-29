@@ -152,6 +152,16 @@ public sealed class PostgresHybridSearchService(TorootoDBContext context) : IKno
         return rows;
     }
 
+    private static readonly HashSet<string> KeywordStopwords = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "the", "and", "for", "with", "that", "this", "from", "are", "was", "were",
+        "should", "would", "could", "what", "when", "where", "which", "who", "how",
+        "why", "can", "will", "not", "but", "into", "about", "your", "have", "has",
+        "right", "now", "more", "than", "then", "also", "just", "very", "here", "there",
+        "tarot", "card", "cards", "spread", "reading", "readings", "major", "arcana",
+        "provide", "complete", "integrated", "interpret", "newly", "drawn", "within"
+    };
+
     private static async Task<IReadOnlyList<RankedChunkCandidate>> QueryPostgresKeywordAsync(
         System.Data.Common.DbConnection connection,
         string queryText,
@@ -160,16 +170,20 @@ public sealed class PostgresHybridSearchService(TorootoDBContext context) : IKno
         int limit,
         CancellationToken ct)
     {
+        var orQuery = BuildOrTsQuery(queryText);
+        if (string.IsNullOrEmpty(orQuery))
+            return [];
+
         const string sql = """
             SELECT c.chunk_id, d.document_id, d.title, c.page_number, c.section_heading, c.content,
-                   ts_rank_cd(c.search_vector, websearch_to_tsquery('english', @query))::double precision AS score
+                   ts_rank_cd(c.search_vector, to_tsquery('english', @or_query))::double precision AS score
             FROM knowledge_chunks c
             INNER JOIN knowledge_documents d ON c.document_id = d.document_id
             WHERE d.is_deleted = false
               AND d.status = @indexed_status
               AND d.category = @category
               AND (@deck_id IS NULL OR d.deck_id IS NULL OR d.deck_id = @deck_id)
-              AND c.search_vector @@ websearch_to_tsquery('english', @query)
+              AND c.search_vector @@ to_tsquery('english', @or_query)
             ORDER BY score DESC
             LIMIT @limit;
             """;
@@ -177,7 +191,7 @@ public sealed class PostgresHybridSearchService(TorootoDBContext context) : IKno
         await using var cmd = connection.CreateCommand();
         cmd.CommandText = sql;
 
-        AddParam(cmd, "@query", queryText);
+        AddParam(cmd, "@or_query", orQuery);
         AddParam(cmd, "@indexed_status", (int)KnowledgeDocumentStatus.Indexed);
         AddParam(cmd, "@category", (int)category);
         AddParam(cmd, "@deck_id", deckId.HasValue ? deckId.Value : DBNull.Value, DbType.Guid);
@@ -198,6 +212,46 @@ public sealed class PostgresHybridSearchService(TorootoDBContext context) : IKno
         }
 
         return rows;
+    }
+
+    private static string BuildOrTsQuery(string rawQuery)
+    {
+        if (string.IsNullOrWhiteSpace(rawQuery))
+            return string.Empty;
+
+        var tokens = new List<string>();
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var current = new StringBuilder();
+
+        void Flush()
+        {
+            if (current.Length >= 3)
+            {
+                var word = current.ToString();
+                if (!KeywordStopwords.Contains(word) && seen.Add(word))
+                {
+                    tokens.Add(word);
+                }
+            }
+            current.Clear();
+        }
+
+        foreach (var ch in rawQuery)
+        {
+            if (ch is (>= 'a' and <= 'z') or (>= 'A' and <= 'Z') or (>= '0' and <= '9'))
+            {
+                current.Append(char.ToLowerInvariant(ch));
+            }
+            else
+            {
+                Flush();
+            }
+        }
+        Flush();
+
+        return tokens.Count == 0
+            ? string.Empty
+            : string.Join(" | ", tokens.Take(24));
     }
 
     private async Task<IReadOnlyList<HybridChunkMatch>> SearchInMemoryFallbackAsync(

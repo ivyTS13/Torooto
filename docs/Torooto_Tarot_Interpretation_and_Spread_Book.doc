@@ -1,0 +1,340 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Torooto Tarot Synthesis and Spread Manual</title>
+<style>
+  @page {
+    size: A4;
+    margin: 18mm 18mm 18mm 18mm;
+  }
+  body {
+    font-family: "Segoe UI", "Microsoft JhengHei", Arial, sans-serif;
+    font-size: 9.75pt;
+    line-height: 1.5;
+    color: #141413;
+    margin: 0;
+  }
+  h1 {
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 20pt;
+    font-weight: 600;
+    margin: 0 0 6pt 0;
+    border-bottom: 1.5pt solid #141413;
+    padding-bottom: 5pt;
+  }
+  h2 {
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 14pt;
+    font-weight: 600;
+    margin: 16pt 0 6pt 0;
+    border-bottom: 0.75pt solid #99938c;
+    padding-bottom: 3pt;
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+  h3 {
+    font-family: "Segoe UI", Arial, sans-serif;
+    font-size: 10.75pt;
+    font-weight: 700;
+    margin: 11pt 0 3pt 0;
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+  p {
+    margin: 0 0 5pt 0;
+    orphans: 2;
+    widows: 2;
+  }
+  ul, ol {
+    margin: 2pt 0 6pt 16pt;
+    padding: 0;
+  }
+  li {
+    margin-bottom: 2.5pt;
+  }
+  code {
+    font-family: Consolas, monospace;
+    font-size: 8.8pt;
+    background: #f2efe9;
+    padding: 0.5pt 3pt;
+  }
+</style>
+</head>
+<body>
+<h1>Torooto Tarot Synthesis and Spread Manual</h1>
+<p><em>Concise Rider-Waite-Smith synthesis rules, elemental dignities, applied card lenses, and spread roles.</em></p>
+<h2>Part I: Synthesis Rules and Elemental Physics</h2>
+<h3>Spread Proportions and Reading Hierarchy</h3>
+<p>Begin every reading by scanning macro proportions before interpreting individual cards. Major Arcana represent structural thresholds and longer life chapters; a draw dominated by Minor Arcana signals daily personal agency where concrete adjustments quickly shift the trajectory. Multiple Court Cards highlight interpersonal roles, leadership postures, or competing sides of maturity. High reversal ratios point to internal processing, stalled timing, or friction before outward movement.</p>
+<h3>Elemental Dignities and Neighbor Interplay</h3>
+<p>Read neighboring cards as sentences linked by classical elements rather than isolated flashcards. Wands correspond to Fire (will, drive, initiative), Cups to Water (emotion, intuition, kinship), Swords to Air (truth, logic, boundaries, speech), and Pentacles to Earth (craft, finances, body, structure). Fire and Air strengthen one another: intellect fuels decisive action. Water and Earth strengthen one another: care nourishes durable foundations. Fire with Earth and Water with Air cooperate steadily when pacing stays balanced. Fire against Water creates steam and emotional burnout; Air against Earth creates friction where overthinking stalls practical execution. Same-suit clusters amplify one climate strongly and call attention to what is missing.</p>
+<h3>Missing Elements and Balance</h3>
+<p>What disappears from a multi-card spread is often as diagnostic as what dominates. Missing Fire points to low initiative or waiting for permission. Missing Water warns of emotionally detached analysis or ignored empathy. Missing Air reveals unspoken truths, hazy logic, or avoided conversations. Missing Earth flags bold vision or strong feelings without schedule, budget, or physical pacing. Name the missing element plainly and translate it into one tangible step.</p>
+<h3>Four Lenses for Reversed Cards</h3>
+<p>Reversed cards are neither doom nor crude logical opposites. Read each inversion through four lenses matching surrounding neighbors: internalized energy unfolding privately rather than publicly; delayed or incomplete timing awaiting readiness; shadow excess or deficiency (too much force or too little confidence); or visual directional flip (burdens setting down, walls loosening, blocked vessels pausing). A reversed card well-dignified by friendly neighbors signals constructive refinement; a reversed card ill-dignified by opposing neighbors marks the spread's main bottleneck.</p>
+<h3>Pip Numerology Across Suits</h3>
+<p>Combine suit element with numerical phase across Aces through Tens. Aces initiate pure elemental potential. Twos introduce duality, choice, or truce. Threes generate visible expression, early collaboration, or sharp realization. Fours consolidate structure, rest, or rigid holding. Fives break stagnant Fours through friction, scarcity, or rivalry. Sixes restore reciprocity, recovery, or steady transition. Sevens force strategic assessment, patience, or illusion testing. Eights accelerate momentum, craft, or self-release. Nines peak solitary fulfillment or solitary worry. Tens saturate the cycle to culmination before a fresh Ace. Repeated numbers across different suits signal a shared phase governing the entire spread.</p>
+<h3>Court Card Sub-Elements</h3>
+<p>Court Cards pair the suit's element with a secondary stance. Pages carry Earth of the suit: curious learners, raw invitations, or early messages; reversed they drift or scatter. Knights carry Fire of the suit: kinetic agents breaking inertia; reversed they rush, flare, or stall erratically. Queens carry Water of the suit: receptive inner mastery holding steady boundaries; reversed they absorb stress or withdraw defensively. Kings carry Air of the suit: strategic outer governance setting lasting standards; reversed they harden into ego, dogma, or abdication.</p>
+<h2>Part II: Major Arcana Applied Lenses</h2>
+<h3>0 - The Fool</h3>
+<p><strong>Core Pivot:</strong> Air / Uranus threshold inviting beginner's mind and small, reversible experiments.</p>
+<p><strong>Decisions &amp; Work:</strong> Favor prototyping, learning-by-doing, and exploring unfamiliar roles before demanding absolute certainty.</p>
+<p><strong>Relationships:</strong> Fresh honesty, lowered defenses, and openness to meeting someone without old scripts.</p>
+<p><strong>Reversed Bottleneck:</strong> Reckless leaping without basic footing, or fear of looking foolish freezing motion entirely.</p>
+<p><strong>Pairing Modifiers:</strong> Ground with Pentacles before risking resources; steady with Swords when checking assumptions.</p>
+<h3>I - The Magician</h3>
+<p><strong>Core Pivot:</strong> Air / Mercury conscious agency combining existing skills into focused output.</p>
+<p><strong>Decisions &amp; Work:</strong> Commit calendar, speech, and craft to one priority; all core tools are already on the table.</p>
+<p><strong>Relationships:</strong> Clear initiative, direct expression of intent, and aligning words with visible action.</p>
+<p><strong>Reversed Bottleneck:</strong> Scattered multitasking, self-doubt hiding competence, or charm outstripping reliable delivery.</p>
+<p><strong>Pairing Modifiers:</strong> Multiplied by Wands for rapid launches; verify integrity alongside Seven of Swords or Moon.</p>
+<h3>II - The High Priestess</h3>
+<p><strong>Core Pivot:</strong> Water / Moon quiet discernment when vital facts remain incomplete.</p>
+<p><strong>Decisions &amp; Work:</strong> Gather unspoken cues, pause before signing, and let missing details surface before forcing verdicts.</p>
+<p><strong>Relationships:</strong> Emotional privacy, unspoken subtext, and respecting intuition without jumping to paranoia.</p>
+<p><strong>Reversed Bottleneck:</strong> Outside chatter overriding gut signals, or withholding truths needed for candor.</p>
+<p><strong>Pairing Modifiers:</strong> Clarify with Ace of Swords or Justice for objective proof; softens impulsive Knights.</p>
+<h3>III - The Empress</h3>
+<p><strong>Core Pivot:</strong> Earth / Venus organic abundance built through patient nourishment.</p>
+<p><strong>Decisions &amp; Work:</strong> Protect sleep, sustainable pace, and creative incubation before demanding heavy output.</p>
+<p><strong>Relationships:</strong> Generosity, sensory warmth, hospitality, and allowing trust to mature naturally.</p>
+<p><strong>Reversed Bottleneck:</strong> Over-giving until drained, creative drought, or hovering care that crowds autonomy.</p>
+<p><strong>Pairing Modifiers:</strong> Pairs productively with Pentacles for durable ventures; check Emperor for clear boundaries.</p>
+<h3>IV - The Emperor</h3>
+<p><strong>Core Pivot:</strong> Fire / Aries architectural leadership, clear boundaries, and ownership.</p>
+<p><strong>Decisions &amp; Work:</strong> Write down timelines, standards, and non-negotiables; steadiness outperforms improvisation.</p>
+<p><strong>Relationships:</strong> Reliable protection, explicit agreements, and honoring commitments consistently under pressure.</p>
+<p><strong>Reversed Bottleneck:</strong> Micromanaging rigidity or abdicated discipline leaving ambiguity unchecked.</p>
+<p><strong>Pairing Modifiers:</strong> Balances Cups' softness with structure; clash with Page of Wands shows rule-vs-freedom tension.</p>
+<h3>V - The Hierophant</h3>
+<p><strong>Core Pivot:</strong> Earth / Taurus tested standards, credible mentorship, and shared ethics.</p>
+<p><strong>Decisions &amp; Work:</strong> Follow proven methodology, seek an experienced mentor, or honor formal agreements.</p>
+<p><strong>Relationships:</strong> Shared traditions, clear mutual expectations, and long-term commitments.</p>
+<p><strong>Reversed Bottleneck:</strong> Unquestioned dogma blocking adaptation, or reflexive rebellion without replacing structure.</p>
+<p><strong>Pairing Modifiers:</strong> Reinforces Justice and Ten of Pentacles for institutional alignment.</p>
+<h3>VI - The Lovers</h3>
+<p><strong>Core Pivot:</strong> Air / Gemini values alignment and conscious choosing.</p>
+<p><strong>Decisions &amp; Work:</strong> Judge options by integrity and long-term fit rather than surface prestige or short-term comfort.</p>
+<p><strong>Relationships:</strong> Mutual reciprocity, open vulnerability, and choosing partnership deliberately.</p>
+<p><strong>Reversed Bottleneck:</strong> Values mismatch, avoiding a pivotal choice, or complying out of obligation.</p>
+<p><strong>Pairing Modifiers:</strong> Check Two of Swords or Devil when temptation blurs real alignment.</p>
+<h3>VII - The Chariot</h3>
+<p><strong>Core Pivot:</strong> Water / Cancer disciplined momentum uniting competing drives.</p>
+<p><strong>Decisions &amp; Work:</strong> Pick one clear destination before accelerating; grit and focus beat dispersed hustle.</p>
+<p><strong>Relationships:</strong> Intentional direction, moving past stalling, and coordinating differing tempos cleanly.</p>
+<p><strong>Reversed Bottleneck:</strong> Wheel-spinning, aggressive pushing against closed doors, or conflicting goals.</p>
+<p><strong>Pairing Modifiers:</strong> Boosted by Eight of Wands for speed; tempered by Four of Swords when recovery lags.</p>
+<h3>VIII - Strength</h3>
+<p><strong>Core Pivot:</strong> Fire / Leo quiet courage and emotional regulation without force.</p>
+<p><strong>Decisions &amp; Work:</strong> Lead difficult negotiations through calm composure and steady consistency.</p>
+<p><strong>Relationships:</strong> Patience with raw vulnerability, de-escalation, and steady non-judgmental presence.</p>
+<p><strong>Reversed Bottleneck:</strong> Depleted reserves, harsh self-criticism, or reactive flare-ups under strain.</p>
+<p><strong>Pairing Modifiers:</strong> Steadies Five of Wands or Knight of Swords when tempers run sharp.</p>
+<h3>IX - The Hermit</h3>
+<p><strong>Core Pivot:</strong> Earth / Virgo deliberate solitude for honest audit.</p>
+<p><strong>Decisions &amp; Work:</strong> Step away from committee noise to review real priorities and inspect the next step only.</p>
+<p><strong>Relationships:</strong> Healthy reflective space, self-knowledge, and pausing reactive patterns.</p>
+<p><strong>Reversed Bottleneck:</strong> Cynical isolation, pride blocking sound advice, or busywork dodging reflection.</p>
+<p><strong>Pairing Modifiers:</strong> Balanced by Three of Cups or Two of Cups to re-enter trusted community.</p>
+<h3>X - Wheel of Fortune</h3>
+<p><strong>Core Pivot:</strong> Fire / Jupiter cyclical shift and adaptive timing.</p>
+<p><strong>Decisions &amp; Work:</strong> Stay agile as external windows open or close; anchor standards while updating tactics.</p>
+<p><strong>Relationships:</strong> Changing seasons, unexpected turns, and recognizing repeating relational cycles.</p>
+<p><strong>Reversed Bottleneck:</strong> Fighting inevitable change or repeating old routines expecting new outcomes.</p>
+<p><strong>Pairing Modifiers:</strong> Amplified by Chariot or Eight of Wands during fast transitions.</p>
+<h3>XI - Justice</h3>
+<p><strong>Core Pivot:</strong> Air / Libra impartial truth, accountability, and cause-and-effect.</p>
+<p><strong>Decisions &amp; Work:</strong> Audit objective facts, put agreements in writing, and own your share of results.</p>
+<p><strong>Relationships:</strong> Fairness, transparent expectations, and restoring equity after imbalance.</p>
+<p><strong>Reversed Bottleneck:</strong> Rationalizing bias, avoiding ownership, or harsh self-punishment beyond facts.</p>
+<p><strong>Pairing Modifiers:</strong> Pairs cleanly with Queen or King of Swords for crisp discernment.</p>
+<h3>XII - The Hanged Man</h3>
+<p><strong>Core Pivot:</strong> Water / Neptune voluntary pause yielding perspective shift.</p>
+<p><strong>Decisions &amp; Work:</strong> Stop forcing jammed levers; invert assumptions before choosing the next tactic.</p>
+<p><strong>Relationships:</strong> Patient acceptance of different pacing and releasing controlling timelines.</p>
+<p><strong>Reversed Bottleneck:</strong> Chronic stalling, silent martyrdom, or waiting for burnout to force rest.</p>
+<p><strong>Pairing Modifiers:</strong> Resolves into movement alongside Death, Chariot, or Ace of Wands.</p>
+<h3>XIII - Death</h3>
+<p><strong>Core Pivot:</strong> Water / Scorpio irreversible closure enabling renewal.</p>
+<p><strong>Decisions &amp; Work:</strong> Retire expired roles, legacy tasks, or stagnant contracts cleanly instead of patching them.</p>
+<p><strong>Relationships:</strong> Honest transition when dynamics end or evolve permanently into a new stage.</p>
+<p><strong>Reversed Bottleneck:</strong> Prolonging deadwood out of fear of emptiness or delaying outward closure.</p>
+<p><strong>Pairing Modifiers:</strong> Leads naturally into Star or Ace cards for fresh reconstruction.</p>
+<h3>XIV - Temperance</h3>
+<p><strong>Core Pivot:</strong> Fire / Sagittarius iterative balance blending opposites cleanly.</p>
+<p><strong>Decisions &amp; Work:</strong> Calibrate small steady adjustments across pace, workload, and diplomacy.</p>
+<p><strong>Relationships:</strong> Patient compromise, active listening, and weaving two styles into sustainable rhythm.</p>
+<p><strong>Reversed Bottleneck:</strong> All-or-nothing swings, impatience with gradual healing, or overstuffing schedules.</p>
+<p><strong>Pairing Modifiers:</strong> Cools Tower or Knight of Wands heat into sustainable momentum.</p>
+<h3>XV - The Devil</h3>
+<p><strong>Core Pivot:</strong> Earth / Capricorn shadow attachment with loose exits.</p>
+<p><strong>Decisions &amp; Work:</strong> Inspect golden handcuffs, burnout rewards, or fear-driven obligations masquerading as permanent traps.</p>
+<p><strong>Relationships:</strong> Co-dependence, jealousy, compulsive loops, or trading honesty for approval.</p>
+<p><strong>Reversed Bottleneck:</strong> Testing autonomy honestly while guarding against lingering rationalization.</p>
+<p><strong>Pairing Modifiers:</strong> Clarify with Eight of Swords (mental lock) or Justice (fair terms).</p>
+<h3>XVI - The Tower</h3>
+<p><strong>Core Pivot:</strong> Fire / Mars sudden disruption clearing brittle illusions.</p>
+<p><strong>Decisions &amp; Work:</strong> Stabilize essentials first after a shake-up; avoid rebuilding fragile premises unchanged.</p>
+<p><strong>Relationships:</strong> Candid revelation or rupture exposing long-ignored structural cracks.</p>
+<p><strong>Reversed Bottleneck:</strong> Patching cracks on overdue reform or internal worldview shocks.</p>
+<p><strong>Pairing Modifiers:</strong> Star or Ace of Pentacles beside Tower signals constructive rebuilding.</p>
+<h3>XVII - The Star</h3>
+<p><strong>Core Pivot:</strong> Air / Aquarius calm restoration and long-range clarity.</p>
+<p><strong>Decisions &amp; Work:</strong> Rebuild steadily through transparent values and simple sustainable habits.</p>
+<p><strong>Relationships:</strong> Renewed goodwill, honest vulnerability, and patient unhurried healing.</p>
+<p><strong>Reversed Bottleneck:</strong> Discouragement, creative fatigue, or perfectionism shrinking realistic hope.</p>
+<p><strong>Pairing Modifiers:</strong> Brightens Moon ambiguity and grounds post-Tower recovery.</p>
+<h3>XVIII - The Moon</h3>
+<p><strong>Core Pivot:</strong> Water / Pisces ambiguity, intuition, and shadow projections.</p>
+<p><strong>Decisions &amp; Work:</strong> Separate verified evidence from anxiety-driven stories before locking long commitments.</p>
+<p><strong>Relationships:</strong> Misread signals, sensitive triggers, and unspoken fears needing calm daylight checks.</p>
+<p><strong>Reversed Bottleneck:</strong> Fog beginning to clear as facts surface, or hidden denial demanding candor.</p>
+<p><strong>Pairing Modifiers:</strong> Pair with Sun, Ace of Swords, or Justice to verify hazy impressions.</p>
+<h3>XIX - The Sun</h3>
+<p><strong>Core Pivot:</strong> Fire / Sun unmistakable clarity, vitality, and candor.</p>
+<p><strong>Decisions &amp; Work:</strong> Step forward visibly, simplify communication, and build on proven strengths.</p>
+<p><strong>Relationships:</strong> Mutual warmth, honest affection, and straightforward joy free of games.</p>
+<p><strong>Reversed Bottleneck:</strong> Temporary clouds, performing positivity while tired, or ego dimming simplicity.</p>
+<p><strong>Pairing Modifiers:</strong> Dispels Moon fog and validates steady Pentacles progress.</p>
+<h3>XX - Judgement</h3>
+<p><strong>Core Pivot:</strong> Fire / Pluto decisive awakening and truthful self-reckoning.</p>
+<p><strong>Decisions &amp; Work:</strong> Evaluate past lessons honestly, forgive missteps, and commit to your next chapter.</p>
+<p><strong>Relationships:</strong> Clear accountability, turning points, and deciding honestly whether to renew or close.</p>
+<p><strong>Reversed Bottleneck:</strong> Replaying old guilt or postponing a verdict inner clarity already reached.</p>
+<p><strong>Pairing Modifiers:</strong> Strengthened by World for clean graduation into a new cycle.</p>
+<h3>XXI - The World</h3>
+<p><strong>Core Pivot:</strong> Earth / Saturn culmination, integration, and earned mastery.</p>
+<p><strong>Decisions &amp; Work:</strong> Finish remaining details deliberately, document wins, and mark closure cleanly.</p>
+<p><strong>Relationships:</strong> Mature wholeness, shared achievement, and honoring full growth across a cycle.</p>
+<p><strong>Reversed Bottleneck:</strong> One unfinished loose end delaying closure, or hesitation to claim readiness.</p>
+<p><strong>Pairing Modifiers:</strong> Precedes Fool or Aces as a doorway into a larger next arc.</p>
+<h2>Part III: Minor Arcana Applied Lenses</h2>
+<h3>Suit of Wands — Fire (Will and Initiative)</h3>
+<p>Wands track drive, enterprise, urgency, and creative courage. Well-dignified beside Swords (Air); productive beside Pentacles (Earth); friction beside Cups (Water).</p>
+<h3>Ace of Wands</h3>
+<p>Ignites bold initiative and raw desire to build. Turn the spark into one concrete draft or prototype before enthusiasm cools. Reversed flags scattered novelty or waiting at the starting line.</p>
+<h3>Two of Wands</h3>
+<p>Weighs secure home ground against wider expansion. Choose a concrete destination and test scope instead of endlessly modeling possibilities. Reversed reveals fear disguised as over-planning.</p>
+<h3>Three of Wands</h3>
+<p>Early launches are already moving outward. Stay patient, track incoming feedback, and prepare capacity for scale. Reversed shows slower returns or shrinking ambition prematurely.</p>
+<h3>Four of Wands</h3>
+<p>Marks an earned milestone and communal stability. Pause to consolidate trust and celebrate real progress before raising targets. Reversed hints at private joy or minor domestic friction.</p>
+<h3>Five of Wands</h3>
+<p>Signals competing agendas and energetic sparring. Define shared rules so friction sharpens ideas instead of draining teams. Reversed flags exhaustion from petty clashes or fake harmony.</p>
+<h3>Six of Wands</h3>
+<p>Delivers visible recognition and restored momentum. Accept credit gracefully while protecting focus for what follows applause. Reversed points to overlooked effort or chasing validation over craft.</p>
+<h3>Seven of Wands</h3>
+<p>Calls for defending essential ground and boundaries under pressure. Pick battles strategically rather than fighting every provocation. Reversed flags defensive fatigue or conceding too fast.</p>
+<h3>Eight of Wands</h3>
+<p>Accelerates replies, travel, and converging timelines once blockers drop. Communicate crisply while the window stays open. Reversed warns of schedule snags or rushed misreads.</p>
+<h3>Nine of Wands</h3>
+<p>Embodies worn endurance right near completion. Pace remaining reserves and accept focused support for the last stretch. Reversed reveals hypervigilant mistrust or quitting one step early.</p>
+<h3>Ten of Wands</h3>
+<p>Exposes solo overcommitment blurring direction. Audit obligations immediately, delegate, and drop low-yield tasks before stamina breaks. Reversed signals overdue release or burnout risk.</p>
+<h3>Page of Wands</h3>
+<p>Earth of Fire: curious experimentation, early pitches, and playful discovery. Treat first attempts as learning loops. Reversed points to restlessness or abandoning ideas mid-test.</p>
+<h3>Knight of Wands</h3>
+<p>Fire of Fire: rapid catalyst breaking stagnation. Aim urgency at one clear target and check Earth logistics first. Reversed warns of reckless haste or flaring temper.</p>
+<h3>Queen of Wands</h3>
+<p>Water of Fire: warm, magnetic confidence empowering others without dominating. Stand transparently behind creative convictions. Reversed flags comparison, insecurity, or anxious control.</p>
+<h3>King of Wands</h3>
+<p>Air of Fire: strategic, visionary leadership backed by follow-through. Align bold direction with patient listening. Reversed warns of domineering ego or forcing timelines unilaterally.</p>
+<h3>Suit of Cups — Water (Emotion and Kinship)</h3>
+<p>Cups track feelings, intuition, empathy, grief, and relational bonds. Well-dignified beside Pentacles (Earth); productive beside Swords (Air); friction beside Wands (Fire).</p>
+<h3>Ace of Cups</h3>
+<p>Opens fresh emotional receptivity, affection, or creative tenderness. Receive gently before demanding certainty. Reversed signals guarded walls, exhaustion, or difficulty accepting kindness.</p>
+<h3>Two of Cups</h3>
+<p>Signals balanced reciprocity, mutual trust, and respectful partnership. Build terms on equal give-and-take. Reversed exposes one-sided effort, unspoken hurt, or misaligned expectations.</p>
+<h3>Three of Cups</h3>
+<p>Celebrates camaraderie, trusted friends, and collaborative joy. Share momentum with supportive allies. Reversed flags social fatigue, gossip, or third-party tension needing quiet boundaries.</p>
+<h3>Four of Cups</h3>
+<p>Reflects emotional fatigue fixated on past letdowns while overlooking a quiet new offer. Pause honestly without locking doors. Reversed signals waking curiosity and re-engagement.</p>
+<h3>Five of Cups</h3>
+<p>Honors real grief over loss while pointing to intact resources still standing behind you. Feel sorrow without erasing remaining support. Reversed marks acceptance and forward recovery.</p>
+<h3>Six of Cups</h3>
+<p>Draws warmth from sincere memory, roots, and uncalculated kindness. Appreciate nostalgia without living backward. Reversed urges stepping out of old scripts into adult autonomy.</p>
+<h3>Seven of Cups</h3>
+<p>Generates dazzling possibilities mixed with wishful mirages. Stress-test options against real capacity and values before promising. Reversed cuts fog down to one workable choice.</p>
+<h3>Eight of Cups</h3>
+<p>Honors walking away from outwardly adequate setups that feel hollow. Move purposefully toward meaning, not merely away from discomfort. Reversed shows stalling out of habit or hasty exits.</p>
+<h3>Nine of Cups</h3>
+<p>Celebrates earned emotional contentment and gratitude. Enjoy present fulfillment while staying generous and open. Reversed warns that surface comfort cannot replace deeper connection.</p>
+<h3>Ten of Cups</h3>
+<p>Reflects lasting harmony, shared belonging, and everyday peace built through care. Reversed exposes quiet strain beneath polished appearances needing candid repair.</p>
+<h3>Page of Cups</h3>
+<p>Earth of Water: tender curiosity, intuitive nudges, and sincere small gestures. Take subtle hunches seriously without dramatizing. Reversed flags oversensitivity or escapism.</p>
+<h3>Knight of Cups</h3>
+<p>Fire of Water: romantic grace and heartfelt idealism. Ground sincerity with dependable follow-through. Reversed warns of moody inconsistency or promises without substance.</p>
+<h3>Queen of Cups</h3>
+<p>Water of Water: deep empathy paired with calm emotional boundaries. Hold space clearly without absorbing others' storms. Reversed flags depletion, codependence, or passive silence.</p>
+<h3>King of Cups</h3>
+<p>Air of Water: diplomatic composure under emotional pressure. Name feelings steadily without suppressing them. Reversed warns of cold detachment, repression, or hidden volatility.</p>
+<h3>Suit of Swords — Air (Truth and Boundaries)</h3>
+<p>Swords track logic, speech, ethics, conflict, and mental clarity. Well-dignified beside Wands (Fire); productive beside Cups (Water); friction beside Pentacles (Earth).</p>
+<h3>Ace of Swords</h3>
+<p>Delivers crisp breakthrough and unambiguous truth. State the core reality plainly in one sentence. Reversed flags muddled reasoning, miscommunication, or cutting words used impulsively.</p>
+<h3>Two of Swords</h3>
+<p>Marks a polite stalemate postponing an uncomfortable choice. Remember delay itself carries cost; gather the missing fact. Reversed breaks deadlock or signals voice overload.</p>
+<h3>Three of Swords</h3>
+<p>Confronts sharp honesty, grief, or disappointment breaking denial cleanly. Naming hurt opens real healing. Reversed signals gradual recovery or hiding pain behind cold logic.</p>
+<h3>Four of Swords</h3>
+<p>Calls for deliberate recovery and quiet distance after strain. Treat rest as strategic maintenance. Reversed warns of burnout from ignoring rest cues or returning to work gently.</p>
+<h3>Five of Swords</h3>
+<p>Highlights hollow victories where winning erodes trust. Weigh long-term cost before insisting on being right. Reversed favors de-escalation, repair, or exiting zero-sum battles.</p>
+<h3>Six of Swords</h3>
+<p>Carries hard-won lessons quietly away from turbulence toward calmer water. Steady progress beats dramatic exits. Reversed drags old grievances into new environments or stalls departure.</p>
+<h3>Seven of Swords</h3>
+<p>Balances discreet strategy with integrity checks. Protect plans prudently without slipping into evasiveness or shortcuts. Reversed favors candor, owning flawed tactics, and clean repair.</p>
+<h3>Eight of Swords</h3>
+<p>Exposes self-reinforcing worry inflating helplessness. Separate verifiable constraints from inherited fear. Reversed signals regaining agency and spotting practical exits.</p>
+<h3>Nine of Swords</h3>
+<p>Magnifies late-night rumination far beyond daylight reality. Postpone major verdicts until rested and verify facts aloud. Reversed brings relief and grounded perspective.</p>
+<h3>Ten of Swords</h3>
+<p>Marks final closure of an exhausting cycle with clear dawn ahead. Stop reviving finished chapters. Reversed indicates slow, steady recovery after collapse.</p>
+<h3>Page of Swords</h3>
+<p>Earth of Air: alert curiosity, sharp questions, and active fact-checking. Pair blunt inquiry with basic tact. Reversed warns of rumors, nitpicking, or speaking before checking facts.</p>
+<h3>Knight of Swords</h3>
+<p>Fire of Air: rapid, fearless pursuit of goals and truth. Pause one beat for blind spots before charging. Reversed flags tunnel vision, harsh impatience, or unnecessary friction.</p>
+<h3>Queen of Swords</h3>
+<p>Water of Air: candid, fair discernment forged through experience. Enforce clear boundaries with quiet warmth. Reversed warns of bitter sarcasm or defensive detachment.</p>
+<h3>King of Swords</h3>
+<p>Air of Air: principled, evidence-based governance and crisp ethics. Keep logic tethered to human reality. Reversed flags rigid dogma, weaponized argument, or icy control.</p>
+<h3>Suit of Pentacles — Earth (Craft and Stewardship)</h3>
+<p>Pentacles track livelihood, resources, health, habits, and durable systems. Well-dignified beside Cups (Water); productive beside Wands (Fire); friction beside Swords (Air).</p>
+<h3>Ace of Pentacles</h3>
+<p>Plants a concrete seed in work, finance, or health. Consistent care builds durable compounding value. Reversed signals overlooked practical openings or under-planned starts.</p>
+<h3>Two of Pentacles</h3>
+<p>Coordinates shifting schedules, budgets, and priorities flexibly. Track true capacity rather than endlessly improvising. Reversed flags dropped commitments and exhaustion disguised as agility.</p>
+<h3>Three of Pentacles</h3>
+<p>Builds lasting quality through clear roles, collaboration, and skilled critique. Invite peer review early. Reversed flags siloed effort, friction, or slipping craftsmanship.</p>
+<h3>Four of Pentacles</h3>
+<p>Conserves resources and protects stability—while testing whether tight control blocks healthy growth. Reversed releases scarcity fear or warns against reckless overspending.</p>
+<h3>Five of Pentacles</h3>
+<p>Signals material strain, fatigue, or isolation while practical aid sits closer than pride suggests. Ask for support concretely. Reversed marks recovery and steadier footing.</p>
+<h3>Six of Pentacles</h3>
+<p>Maintains transparent reciprocity across mentorship, pay, and support. Keep exchanges dignified and fair. Reversed warns of strings-attached help or unbalanced power around money.</p>
+<h3>Seven of Pentacles</h3>
+<p>Calls for a calm mid-season audit of long-term yield. Prune barren routines and respect slow organic roots. Reversed flags quitting early or clinging to sunk costs.</p>
+<h3>Eight of Pentacles</h3>
+<p>Rewards deliberate daily repetition and pride in craft. Focused consistency compounds quietly into mastery. Reversed flags perfectionist drag, tedium, or misdirected effort.</p>
+<h3>Nine of Pentacles</h3>
+<p>Celebrates earned independence, poised boundaries, and enjoying disciplined labor. Reversed flags status chasing, inability to rest, or isolating self-reliance.</p>
+<h3>Ten of Pentacles</h3>
+<p>Builds durable multi-season systems, secure foundations, and shared legacy. Reversed exposes resource disputes or short-termism eroding future stability.</p>
+<h3>Page of Pentacles</h3>
+<p>Earth of Earth: earnest study, modest budgets, and practical first steps. Consistency proves potential. Reversed points to procrastination or expecting mastery without basics.</p>
+<h3>Knight of Pentacles</h3>
+<p>Fire of Earth: methodical reliability completing unglamorous details cleanly. Stay adaptable if routine stagnates. Reversed flags stubborn ruts or cutting corners late.</p>
+<h3>Queen of Pentacles</h3>
+<p>Water of Earth: warm, competent stewardship of home, health, and resources. Tend your own baseline alongside others. Reversed flags overwork, clutter, or quiet financial worry.</p>
+<h3>King of Pentacles</h3>
+<p>Air of Earth: seasoned stewardship turning vision into enduring enterprise. Pair stability with selective renewal. Reversed warns of materialism, rigidity, or freezing growth out of caution.</p>
+<h2>Part IV: Spread Layouts and Clarifier Roles</h2>
+<h3>Core Spread Architectures</h3>
+<p>Assign slot meanings before drawing to keep interpretations coherent. A <strong>1-Card Focus</strong> names today's central theme or posture. A <strong>2-Card Crossroads</strong> contrasts Current Force against Crossing Force or Advice. <strong>3-Card Triads</strong> frame Past/Present/Trajectory, Situation/Action/Outcome, Mind/Body/Spirit, or Thesis/Antithesis/Synthesis. A <strong>4-Card Elemental Compass</strong> maps Fire (Will), Water (Heart), Air (Truth), and Earth (Action). A <strong>5-Card Progression</strong> tracks Root, Present, Hidden Influence, Practical Advice, and Near Trajectory. A <strong>6-Card Relational Mirror</strong> maps Self, Other, Shared Ground, Friction, Constructive Action, and Evolving Potential. A <strong>7-Card Horseshoe</strong> adds Environment and Obstacles. A <strong>10-Card Celtic Cross</strong> pairs immediate cross tensions (Slots 1–6) with a vertical staff of Self, Environment, Hopes/Fears, and Culmination (Slots 7–10).</p>
+<h3>Clarifier Slot Roles and Delta Synthesis</h3>
+<p>Clarifiers answer one explicit missing angle without wiping earlier cards. Common targeted roles include <strong>Option A / Option B</strong> (contrasting two concrete choices on a 1–2 card draw), <strong>Deciding Factor</strong> (breaking a two-card stalemate), <strong>Practical Grounding</strong> (supplying missing Fire/Earth action), <strong>Constructive Exit</strong> (resolving cliffhanger cards like The Moon, Two of Swords, or The Tower), and <strong>External Dynamic</strong> (adding context beyond internal feelings). When synthesizing clarifier cards, use <strong>Delta Synthesis</strong>: explain directly how the newly drawn card shifts, confirms, or resolves the base spread without repeating earlier card summaries.</p>
+</body>
+</html>

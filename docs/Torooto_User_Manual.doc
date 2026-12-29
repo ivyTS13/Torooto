@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Torooto User Manual</title>
+<style>
+  @page {
+    size: A4;
+    margin: 18mm 18mm 18mm 18mm;
+  }
+  body {
+    font-family: "Segoe UI", "Microsoft JhengHei", Arial, sans-serif;
+    font-size: 9.75pt;
+    line-height: 1.5;
+    color: #141413;
+    margin: 0;
+  }
+  h1 {
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 20pt;
+    font-weight: 600;
+    margin: 0 0 6pt 0;
+    border-bottom: 1.5pt solid #141413;
+    padding-bottom: 5pt;
+  }
+  h2 {
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 14pt;
+    font-weight: 600;
+    margin: 16pt 0 6pt 0;
+    border-bottom: 0.75pt solid #99938c;
+    padding-bottom: 3pt;
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+  h3 {
+    font-family: "Segoe UI", Arial, sans-serif;
+    font-size: 10.75pt;
+    font-weight: 700;
+    margin: 11pt 0 3pt 0;
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+  p {
+    margin: 0 0 5pt 0;
+    orphans: 2;
+    widows: 2;
+  }
+  ul, ol {
+    margin: 2pt 0 6pt 16pt;
+    padding: 0;
+  }
+  li {
+    margin-bottom: 2.5pt;
+  }
+  code {
+    font-family: Consolas, monospace;
+    font-size: 8.8pt;
+    background: #f2efe9;
+    padding: 0.5pt 3pt;
+  }
+</style>
+</head>
+<body>
+<h1>Torooto User Manual</h1>
+<p>Welcome to <strong>Torooto</strong>, a minimalist Tarot reading studio, deck archive, and AI-assisted study workspace. This guide matches the current interface and covers drawing spreads, using the Reading Advisor, saving readings with full chat transcripts, switching languages or themes, and managing daily quotas.</p>
+<h2>1. Studio Navigation</h2>
+<p>The top navigation bar provides the primary sections:</p>
+<ul>
+<li><strong>Reading (<code>/</code>)</strong>: Open the side-by-side Reading Room with the spread table and docked AI <code>Reading</code> companion panel.</li>
+<li><strong>Decks (<code>/tarot</code>)</strong>: Browse the full 78-card catalog filtered by suit (<code>All</code>, <code>Major Arcana</code>, <code>Cups</code>, <code>Wands</code>, <code>Swords</code>, <code>Pentacles</code>) or keyword search.</li>
+<li><strong>Piles (<code>/piles</code>)</strong>: View and reopen saved readings, including clarifier slot labels and persisted multi-turn AI chat transcripts (sign in required).</li>
+<li><strong>Guide</strong>: Open the slide-over <strong>Sanctuary Guide</strong> drawer from any page for questions about using Torooto.</li>
+</ul>
+<h3>Appearance and Language Preferences</h3>
+<p>Day/Night mode and the interface language are no longer in the top bar. Find them in three places:</p>
+<ul>
+<li><strong>Profile page</strong>: Open the avatar menu, choose <strong>Profile</strong>, and use the <strong>Preferences</strong> section. Pick <strong>Day</strong> or <strong>Night</strong>, and <strong>English</strong>, <strong>Tiếng Việt</strong>, or <strong>繁體中文</strong>.</li>
+<li><strong>Avatar menu (signed in)</strong>: Quick <strong>Appearance</strong> (<code>Day</code> / <code>Night</code>) and <strong>Language</strong> (<code>EN</code> / <code>VI</code> / <code>繁中</code>) switches sit above <strong>Sign out</strong>.</li>
+<li><strong>Preferences button (signed out)</strong>: A small slider icon beside <strong>Sign in</strong> opens the same quick switches.</li>
+</ul>
+<p>The language you pick also controls card names, keywords, and meanings in Card Notes and the Decks catalog, the Admin Console, sign-in and registration pages, and the default AI response language. Both choices are saved in your browser.</p>
+<h2>2. Drawing Cards in the Reading Room</h2>
+<p>Use the inline command strip directly beneath the navigation bar:</p>
+<ol>
+<li><strong>Card Count (<code>1</code> to <code>10</code>)</strong>: Adjust base spread size with <code>−</code> and <code>+</code>.</li>
+<li><strong>Draw Mode (<code>Auto</code> vs <code>Manual</code>)</strong>: <strong>Auto</strong> shuffles and deals into all slots immediately. <strong>Manual</strong> fans face-down cards along the bottom arc; click or press <code>Enter</code> once to raise a card and again to place it into the next open slot.</li>
+<li><strong>Reversals (<code>On</code> / <code>Off</code>)</strong>: Enable or disable reversed (<code>180°</code>) card orientations.</li>
+<li><strong>Draw Cards / Redeal / Reveal All</strong>: Click <strong>Draw Cards</strong> on the pre-draw screen to deal. Click individual face-down cards to reveal them one at a time, or click <strong>Reveal All</strong> to turn the spread face-up together.</li>
+<li><strong>+ Clarifier</strong>: Append clarifier card(s) at any time after base slots are filled—up to the remaining cards in the 78-card deck—without wiping existing cards or your active chat conversation.</li>
+</ol>
+<p>On mobile screens (<code>&lt; 1024px</code>), use the unified sticky <strong><code>Table</code> / <code>Reading &amp; Chat</code></strong> tabs to switch cleanly between the spread table and the full-height reading chat.</p>
+<h2>3. Docked Reading Panel and Card Notes</h2>
+<p>The right-side <strong>Reading</strong> companion panel pairs compact slot tabs with your streaming AI conversation:</p>
+<ul>
+<li>Click any slot tab (<code>I</code>, <code>II</code>, <code>+III</code>) to inspect that card's <strong>Card Notes</strong> (<code>Upright</code> or <code>Reversed</code> meaning, keywords, and toggleable opposite orientation). Face-down cards remain hidden until revealed.</li>
+<li>Click <strong>Ask AI</strong> inside Card Notes to ask about that exact card and position directly inside the chat thread.</li>
+<li>Use the bottom composer (<code>Ask about your spread…</code>) to enter a custom question (supports English, Vietnamese, and Traditional Chinese), or select a starter prompt. Click <strong>Stop</strong> anytime while streaming.</li>
+</ul>
+<h2>4. Reading Advisor, Live Steps, and Follow-Up Questions</h2>
+<p>When the AI agent runs background tools (<code>get_seeker_history</code>, <code>lookup_card_catalog</code>, <code>search_tarot_archive</code>, or <code>propose_next_step</code>), a live status strip displays progress while streaming, then collapses into <strong><code>Inspect Retrieval Trace</code></strong>.</p>
+<ul>
+<li><strong>Yes/No Spread Sufficiency (<code>Reading Advisor</code>)</strong>: For focused questions on spreads of 1–5 cards (up to 2 clarifier rounds), the agent evaluates objectively whether the spread needs extra context. If helpful, a <strong><code>READING ADVISOR</code></strong> block appears below the reading prose with a 1-sentence reason, clickable follow-up question buttons, and a one-click <strong><code>+ Draw N Clarifier(s)</code></strong> button using tailored slot labels matching your question.</li>
+<li><strong>One-Click Clarifier Loop</strong>: Clicking <strong><code>+ Draw N Clarifier(s)</code></strong> reveals base cards, deals the labeled clarifier card(s) on the table (or waits for you to pick them in <strong>Manual</strong> mode), preserves Turn 1 chat, and runs a concise delta follow-up reading.</li>
+<li><strong>Inspect Retrieval Trace</strong>: Expand beneath any response to review completed agent steps, PDF book titles, page numbers, and relevance scores.</li>
+</ul>
+<h2>5. Saving Readings and Revisiting Piles</h2>
+<ul>
+<li>Click <strong>Save</strong> in the command strip (sign in required) to archive the spread, every card's upright/reversed state, clarifier flags and slot labels (<code>+ Path A</code>, <code>+ Path B</code>), and your multi-turn consultation transcript.</li>
+<li>If you add clarifiers or ask follow-up questions after saving, <strong>Save</strong> updates the <strong>same</strong> reading in-place rather than creating duplicate rows in <strong>Piles</strong>. Post-save chat turns sync automatically to <code>/piles/:pileId</code>.</li>
+<li>Open <strong>Piles</strong> to review saved readings newest-first, see clarifier counts and <strong><code>AI reading</code></strong> tags, reopen any spread with its full conversation hydrated, or delete old readings.</li>
+</ul>
+<h2>6. Quotas, 24-Hour Free Cache, and Privacy</h2>
+<ul>
+<li><strong>Daily Allowance (<code>Left Today</code>)</strong>: Live AI readings and Sanctuary Guide queries share a daily quota displayed beside <code>Reading</code>. Quotas reset daily at <strong>00:00 UTC</strong>.</li>
+<li><strong>Cooldown</strong>: A brief cooldown counts down between fresh live consultations.</li>
+<li><strong>Free Cached Replays</strong>: Repeating the exact same spread, language, and question within 24 hours replays immediately from cache at <strong>0 credits</strong> and no cooldown.</li>
+<li><strong>Retrieval-Only Fallback</strong>: If upstream AI capacity pauses temporarily, Torooto returns grounded card meanings and archive excerpts at <strong>0 credits</strong>.</li>
+<li><strong>Privacy</strong>: Account emails, names, birthdays, and user IDs are never sent to external AI providers. Recent-history checks return only anonymized recurring card names for your signed-in account.</li>
+</ul>
+<h2>7. Frequently Asked Questions</h2>
+<p><strong>Can I ask questions in Vietnamese or Traditional Chinese?</strong></p>
+<p>Yes. Type in English, Vietnamese, or Traditional Chinese (繁體中文) in the composer, or change the language in your avatar menu or <strong>Profile → Preferences</strong> (<code>EN</code> / <code>VI</code> / <code>繁中</code>) so general readings, card notes, and Reading Advisor labels match your preferred language.</p>
+<p><strong>Where did the Day/Night and language buttons go?</strong></p>
+<p>They moved to <strong>Profile → Preferences</strong> and the avatar menu (or the Preferences button beside <strong>Sign in</strong> when signed out) to keep the top bar uncluttered.</p>
+<p><strong>Why did the AI suggest drawing more cards on one question but not another?</strong></p>
+<p>The Reading Advisor evaluates whether your drawn spread has enough slots and grounding to answer your specific question—for example, contrasting two options on a single card or resolving an ambiguous ending card. It stops suggesting extra cards once a spread exceeds 5 cards or completes 2 clarifier rounds.</p>
+<p><strong>How many clarifier cards can I draw?</strong></p>
+<p>You can append clarifiers manually across the remaining cards in the 78-card deck without losing your base cards or chat thread.</p>
+<p><strong>Why didn't Save work?</strong></p>
+<p>Make sure all spread slots are filled (especially in Manual mode) and that you are signed in to your Torooto account.</p>
+</body>
+</html>

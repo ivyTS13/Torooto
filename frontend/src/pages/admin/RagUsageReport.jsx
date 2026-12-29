@@ -2,27 +2,21 @@ import React, { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { Loader2, X } from "lucide-react";
 import useRagAdminStore from "../../stores/ragAdminStore";
+import useLocaleStore from "../../stores/localeStore";
+import { t } from "../../i18n/translations";
 
 const WINDOW_OPTIONS = [
-  { days: 1, label: "24 Hours" },
-  { days: 7, label: "7 Days" },
-  { days: 30, label: "30 Days" },
+  { days: 1, labelKey: "adminReports.window1" },
+  { days: 7, labelKey: "adminReports.window7" },
+  { days: 30, labelKey: "adminReports.window30" },
 ];
 
 const USER_FILTERS = [
-  { key: "all", label: "All Users" },
-  { key: "flagged", label: "Flagged" },
-  { key: "banned", label: "Banned" },
-  { key: "custom", label: "Custom Limit" },
+  { key: "all", labelKey: "adminReports.filterAll" },
+  { key: "flagged", labelKey: "adminReports.filterFlagged" },
+  { key: "banned", labelKey: "adminReports.filterBanned" },
+  { key: "custom", labelKey: "adminReports.filterCustom" },
 ];
-
-const RISK_LABELS = {
-  HIGH_TOKEN_SPEND: "High Token Spend",
-  MULTI_IP_HOPPING: "Multi-IP Hopping",
-  HIGH_FAILURE_RATE: "High Error Rate",
-  MULTI_ACCOUNT: "Multi-Account IP",
-  HIGH_VOLUME: "High Request Volume",
-};
 
 function formatTokens(n) {
   return Number(n || 0).toLocaleString();
@@ -35,9 +29,11 @@ function formatUsd(amount) {
   return `$${val.toFixed(2)}`;
 }
 
-function formatDate(iso) {
+function formatDate(iso, locale) {
   if (!iso) return "—";
-  return new Date(iso).toLocaleString(undefined, {
+  const intlLocale =
+    locale === "zh-TW" ? "zh-TW" : locale === "vi" ? "vi-VN" : undefined;
+  return new Date(iso).toLocaleString(intlLocale, {
     month: "short",
     day: "numeric",
     hour: "2-digit",
@@ -45,9 +41,13 @@ function formatDate(iso) {
   });
 }
 
-function RiskFlagList({ flags }) {
+function RiskFlagList({ flags, locale }) {
   if (!flags || flags.length === 0) {
-    return <span className="font-sans text-xs text-[#8E867B]">Normal</span>;
+    return (
+      <span className="font-sans text-xs text-muted">
+        {t(locale, "adminReports.normalSignal")}
+      </span>
+    );
   }
 
   return (
@@ -55,9 +55,12 @@ function RiskFlagList({ flags }) {
       {flags.map((flag) => (
         <span
           key={flag}
-          className="inline-block rounded-sm border border-[#C5A059]/35 bg-[#C5A059]/10 px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-wider text-[#DFC285]"
+          className="inline-block border border-carmine/30 bg-carmine/[0.08] px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-wider text-carmine"
         >
-          {RISK_LABELS[flag] || flag}
+          {t(locale, `adminReports.riskFlags.${flag}`) !==
+          `adminReports.riskFlags.${flag}`
+            ? t(locale, `adminReports.riskFlags.${flag}`)
+            : flag}
         </span>
       ))}
     </div>
@@ -65,6 +68,7 @@ function RiskFlagList({ flags }) {
 }
 
 export default function RagUsageReport() {
+  const locale = useLocaleStore((s) => s.locale);
   const report = useRagAdminStore((s) => s.report);
   const isReportLoading = useRagAdminStore((s) => s.isReportLoading);
   const isModerating = useRagAdminStore((s) => s.isModerating);
@@ -84,16 +88,13 @@ export default function RagUsageReport() {
   const [limitDrafts, setLimitDrafts] = useState({});
   const [notice, setNotice] = useState(null);
 
-  // Ban User Modal
   const [banTarget, setBanTarget] = useState(null);
   const [banReason, setBanReason] = useState("");
 
-  // Block IP Modal
   const [blockTarget, setBlockTarget] = useState(null);
   const [blockReason, setBlockReason] = useState("");
   const [blockExpiryHours, setBlockExpiryHours] = useState("168");
 
-  // Manual IP hash block inside Blocked IPs tab
   const [manualIpHash, setManualIpHash] = useState("");
   const [manualIpPreview, setManualIpPreview] = useState("");
   const [manualIpReason, setManualIpReason] = useState("");
@@ -101,6 +102,18 @@ export default function RagUsageReport() {
   useEffect(() => {
     fetchReport(windowDays);
   }, [windowDays, fetchReport]);
+
+  useEffect(() => {
+    if (!banTarget && !blockTarget) return undefined;
+    const handleKeyDown = (e) => {
+      if (e.key === "Escape" && !isModerating) {
+        setBanTarget(null);
+        setBlockTarget(null);
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [banTarget, blockTarget, isModerating]);
 
   const summary = report?.summary;
   const users = useMemo(() => report?.users || [], [report]);
@@ -139,8 +152,11 @@ export default function RagUsageReport() {
     if (res.success) {
       setNotice(
         parsed === null
-          ? `Reset ${userRow.email} back to the default daily limit.`
-          : `Updated ${userRow.email} to ${parsed} consultations/day.`,
+          ? t(locale, "adminReports.noticeResetLimit", { email: userRow.email })
+          : t(locale, "adminReports.noticeUpdatedLimit", {
+              email: userRow.email,
+              limit: parsed,
+            }),
       );
     }
   };
@@ -154,7 +170,9 @@ export default function RagUsageReport() {
         delete next[userRow.user_id];
         return next;
       });
-      setNotice(`Reset ${userRow.email} back to the default daily limit.`);
+      setNotice(
+        t(locale, "adminReports.noticeResetLimit", { email: userRow.email }),
+      );
     }
   };
 
@@ -164,7 +182,9 @@ export default function RagUsageReport() {
     setNotice(null);
     const res = await banUser(banTarget.user_id, banReason);
     if (res.success) {
-      setNotice(`Suspended ${banTarget.email} across all sessions.`);
+      setNotice(
+        t(locale, "adminReports.noticeSuspended", { email: banTarget.email }),
+      );
       setBanTarget(null);
       setBanReason("");
     }
@@ -174,7 +194,9 @@ export default function RagUsageReport() {
     setNotice(null);
     const res = await unbanUser(userRow.user_id);
     if (res.success) {
-      setNotice(`Reinstated ${userRow.email}.`);
+      setNotice(
+        t(locale, "adminReports.noticeReinstated", { email: userRow.email }),
+      );
     }
   };
 
@@ -190,7 +212,11 @@ export default function RagUsageReport() {
       expiresHours: Number.isFinite(hours) ? hours : null,
     });
     if (res.success) {
-      setNotice(`Blocked network ${blockTarget.ip_preview}.`);
+      setNotice(
+        t(locale, "adminReports.noticeBlockedIp", {
+          preview: blockTarget.ip_preview,
+        }),
+      );
       setBlockTarget(null);
       setBlockReason("");
     }
@@ -200,7 +226,9 @@ export default function RagUsageReport() {
     setNotice(null);
     const res = await unblockIp(ipHash);
     if (res.success) {
-      setNotice(`Unblocked ${label || ipHash}.`);
+      setNotice(
+        t(locale, "adminReports.noticeUnblockedIp", { label: label || ipHash }),
+      );
     }
   };
 
@@ -218,27 +246,27 @@ export default function RagUsageReport() {
       setManualIpHash("");
       setManualIpPreview("");
       setManualIpReason("");
-      setNotice("Blocked network hash.");
+      setNotice(t(locale, "adminReports.noticeBlockedHash"));
     }
   };
 
   return (
-    <div className="p-4 sm:p-6 md:p-8 max-w-6xl mx-auto font-sans text-[#EDE7DC] space-y-6">
-      <header className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6 border-b border-white/[0.08]">
+    <div className="w-full flex-1 flex flex-col font-sans text-ink">
+      <header className="flex flex-col md:flex-row md:items-center justify-between gap-4 px-5 sm:px-6 lg:px-8 py-5 border-b border-ink/10">
         <div>
-          <h1 className="font-display text-2xl sm:text-3xl tracking-[0.06em] uppercase text-[#F7F3EB]">
-            Usage &amp; Security
+          <h1 className="font-serif text-3xl font-normal text-ink">
+            {t(locale, "adminReports.title")}
           </h1>
-          <p className="text-sm text-[#9E9689] mt-1">
-            Monitor token spenders, raise user limits, suspend abusive accounts, and block suspicious IPs.
+          <p className="text-sm text-umber mt-0.5">
+            {t(locale, "adminReports.subtitle")}
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2.5">
           <div
             role="group"
-            aria-label="Report time window"
-            className="inline-flex rounded-sm border border-white/[0.1] bg-[#131217] overflow-hidden"
+            aria-label={t(locale, "adminReports.timeWindowAria")}
+            className="inline-flex border border-ink/15 bg-surface divide-x divide-ink/12"
           >
             {WINDOW_OPTIONS.map((opt) => (
               <button
@@ -247,11 +275,11 @@ export default function RagUsageReport() {
                 onClick={() => setWindowDays(opt.days)}
                 className={`px-3 py-1.5 text-xs font-medium transition-colors ${
                   windowDays === opt.days
-                    ? "bg-[#C5A059]/20 text-[#DFC285]"
-                    : "text-[#9E9689] hover:text-[#F5F0E6]"
+                    ? "bg-ink text-canvas"
+                    : "text-umber hover:text-ink"
                 }`}
               >
-                {opt.label}
+                {t(locale, opt.labelKey)}
               </button>
             ))}
           </div>
@@ -260,16 +288,18 @@ export default function RagUsageReport() {
             type="button"
             onClick={() => fetchReport(windowDays)}
             disabled={isReportLoading}
-            className="rounded-sm border border-white/[0.12] bg-[#131217] hover:border-[#C5A059]/60 px-3 py-1.5 text-xs font-medium text-[#F5F0E6] transition-colors disabled:opacity-50"
+            className="border border-ink/18 bg-surface hover:bg-stone px-3 py-1.5 text-xs font-medium text-ink transition-colors disabled:opacity-50"
           >
-            {isReportLoading ? "Refreshing…" : "Refresh"}
+            {isReportLoading
+              ? t(locale, "adminReports.refreshing")
+              : t(locale, "adminReports.refresh")}
           </button>
 
           <Link
             to="/admin/rag/settings"
-            className="rounded-sm border border-white/[0.12] bg-[#131217] hover:border-[#C5A059]/60 px-3.5 py-1.5 text-xs font-medium text-[#F5F0E6] transition-colors"
+            className="border border-ink/18 bg-surface hover:bg-stone px-3.5 py-1.5 text-xs font-medium text-ink transition-colors"
           >
-            AI &amp; RAG Rules
+            {t(locale, "adminReports.aiRulesLink")}
           </Link>
         </div>
       </header>
@@ -277,14 +307,14 @@ export default function RagUsageReport() {
       {error && (
         <div
           role="alert"
-          className="border-l-2 border-[#8B3A32] bg-[#5E1914]/25 px-4 py-3 flex items-center justify-between gap-4 text-sm text-[#F2DCD8]"
+          className="border-b border-carmine/25 bg-carmine/[0.08] px-5 sm:px-6 lg:px-8 py-3 flex items-center justify-between gap-4 text-sm text-carmine"
         >
           <span>{error}</span>
           <button
             type="button"
-            aria-label="Dismiss error"
+            aria-label={t(locale, "adminReports.dismissErrorAria")}
             onClick={clearError}
-            className="text-[#9E9689] hover:text-[#F5F0E6] p-1"
+            className="text-umber hover:text-ink p-1"
           >
             <X size={16} />
           </button>
@@ -294,124 +324,145 @@ export default function RagUsageReport() {
       {notice && (
         <div
           role="status"
-          className="border-l-2 border-[#C5A059] bg-[#C5A059]/[0.08] px-4 py-3 flex items-center justify-between gap-4 text-sm text-[#DFC285]"
+          className="border-b border-ink/10 bg-stone/70 px-5 sm:px-6 lg:px-8 py-3 flex items-center justify-between gap-4 text-sm text-ink"
         >
           <span>{notice}</span>
           <button
             type="button"
-            aria-label="Dismiss notice"
+            aria-label={t(locale, "adminReports.dismissNoticeAria")}
             onClick={() => setNotice(null)}
-            className="text-[#9E9689] hover:text-[#F5F0E6] p-1"
+            className="text-umber hover:text-ink p-1"
           >
             <X size={16} />
           </button>
         </div>
       )}
 
-      {/* Summary Strip */}
-      <section className="grid grid-cols-2 lg:grid-cols-4 border border-white/[0.08] bg-[#131217] divide-y lg:divide-y-0 lg:divide-x divide-white/[0.08]">
-        <div className="p-4">
-          <div className="font-mono text-[11px] uppercase tracking-[0.14em] text-[#8E867B]">
-            Total Tokens ({windowDays}d)
+      {/* Flush 4-Cell KPI Strip */}
+      <section className="grid grid-cols-2 lg:grid-cols-4 border-b border-ink/10 divide-y lg:divide-y-0 lg:divide-x divide-ink/10">
+        <div className="px-5 sm:px-6 lg:px-8 py-4">
+          <div className="font-mono text-[10px] uppercase tracking-[0.14em] text-umber">
+            {t(locale, "adminReports.kpiTotalTokens", { days: windowDays })}
           </div>
-          <div className="mt-1 font-mono text-2xl text-[#F7F3EB] tabular-nums">
+          <div className="mt-1 font-mono text-2xl text-ink tabular-nums">
             {formatTokens(summary?.total_tokens)}
           </div>
-          <div className="mt-1 font-mono text-[11px] text-[#9E9689] tabular-nums">
-            In {formatTokens(summary?.total_input_tokens)} · Out{" "}
-            {formatTokens(summary?.total_output_tokens)}
+          <div className="mt-1 font-mono text-[11px] text-umber tabular-nums">
+            {t(locale, "adminReports.kpiInOut", {
+              inCount: formatTokens(summary?.total_input_tokens),
+              outCount: formatTokens(summary?.total_output_tokens),
+            })}
           </div>
         </div>
 
-        <div className="p-4">
-          <div className="font-mono text-[11px] uppercase tracking-[0.14em] text-[#8E867B]">
-            Estimated AI Cost
+        <div className="px-5 sm:px-6 lg:px-8 py-4">
+          <div className="font-mono text-[10px] uppercase tracking-[0.14em] text-umber">
+            {t(locale, "adminReports.kpiEstCost")}
           </div>
-          <div className="mt-1 font-mono text-2xl text-[#DFC285] tabular-nums">
+          <div className="mt-1 font-mono text-2xl text-bronze tabular-nums">
             {formatUsd(summary?.estimated_cost_usd)}
           </div>
-          <div className="mt-1 font-mono text-[11px] text-[#9E9689] tabular-nums">
-            Default limit {summary?.default_daily_limit ?? 3}/day
+          <div className="mt-1 font-mono text-[11px] text-umber tabular-nums">
+            {t(locale, "adminReports.kpiDefaultLimit", {
+              limit: summary?.default_daily_limit ?? 3,
+            })}
           </div>
         </div>
 
-        <div className="p-4">
-          <div className="font-mono text-[11px] uppercase tracking-[0.14em] text-[#8E867B]">
-            Consultations
+        <div className="px-5 sm:px-6 lg:px-8 py-4">
+          <div className="font-mono text-[10px] uppercase tracking-[0.14em] text-umber">
+            {t(locale, "adminReports.kpiConsultations")}
           </div>
-          <div className="mt-1 font-mono text-2xl text-[#F7F3EB] tabular-nums">
+          <div className="mt-1 font-mono text-2xl text-ink tabular-nums">
             {summary?.total_requests ?? 0}
           </div>
-          <div className="mt-1 font-mono text-[11px] text-[#9E9689] tabular-nums">
-            {summary?.live_requests ?? 0} live · {summary?.cached_requests ?? 0} cached ·{" "}
-            {summary?.failed_requests ?? 0} failed
+          <div className="mt-1 font-mono text-[11px] text-umber tabular-nums">
+            {t(locale, "adminReports.kpiBreakdown", {
+              live: summary?.live_requests ?? 0,
+              cached: summary?.cached_requests ?? 0,
+              failed: summary?.failed_requests ?? 0,
+            })}
           </div>
         </div>
 
-        <div className="p-4">
-          <div className="font-mono text-[11px] uppercase tracking-[0.14em] text-[#8E867B]">
-            Security &amp; Moderation
+        <div className="px-5 sm:px-6 lg:px-8 py-4">
+          <div className="font-mono text-[10px] uppercase tracking-[0.14em] text-umber">
+            {t(locale, "adminReports.kpiSecurity")}
           </div>
-          <div className="mt-1 font-mono text-2xl text-[#F7F3EB] tabular-nums">
+          <div className="mt-1 font-mono text-2xl text-ink tabular-nums">
             {(summary?.suspicious_user_count ?? 0) + (summary?.suspicious_ip_count ?? 0)}{" "}
-            <span className="text-xs font-sans text-[#9E9689]">flagged</span>
+            <span className="text-xs font-sans text-umber">
+              {t(locale, "adminReports.flaggedWord")}
+            </span>
           </div>
-          <div className="mt-1 font-mono text-[11px] text-[#9E9689] tabular-nums">
-            {summary?.banned_users ?? 0} banned · {summary?.active_blocked_ips ?? 0} blocked IPs
+          <div className="mt-1 font-mono text-[11px] text-umber tabular-nums">
+            {t(locale, "adminReports.kpiModCounts", {
+              banned: summary?.banned_users ?? 0,
+              blocked: summary?.active_blocked_ips ?? 0,
+            })}
           </div>
         </div>
       </section>
 
-      {/* Tabs */}
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/[0.08]">
-        <div className="flex gap-6">
-          {[
-            { key: "users", label: `Top Users & Limits (${users.length})` },
-            { key: "ips", label: `IP & Abuse Signals (${ips.length})` },
-            { key: "blocked", label: `Blocked IPs (${blockedIps.length})` },
-          ].map((tab) => (
-            <button
-              key={tab.key}
-              type="button"
-              onClick={() => setActiveTab(tab.key)}
-              className={`pb-3 text-sm font-medium border-b-2 transition-colors ${
-                activeTab === tab.key
-                  ? "border-[#C5A059] text-[#F7F3EB]"
-                  : "border-transparent text-[#8E867B] hover:text-[#EDE7DC]"
-              }`}
-            >
-              {tab.label}
-            </button>
-          ))}
-        </div>
+      {/* Flush Tab Strip */}
+      <div className="flex items-center gap-4 sm:gap-6 px-4 sm:px-6 lg:px-8 border-b border-ink/10 overflow-x-auto no-scrollbar">
+        {[
+          {
+            key: "users",
+            label: t(locale, "adminReports.tabUsers", { count: users.length }),
+          },
+          {
+            key: "ips",
+            label: t(locale, "adminReports.tabIps", { count: ips.length }),
+          },
+          {
+            key: "blocked",
+            label: t(locale, "adminReports.tabBlocked", {
+              count: blockedIps.length,
+            }),
+          },
+        ].map((tab) => (
+          <button
+            key={tab.key}
+            type="button"
+            onClick={() => setActiveTab(tab.key)}
+            className={`py-3 text-xs font-medium border-b-2 whitespace-nowrap shrink-0 transition-colors ${
+              activeTab === tab.key
+                ? "border-ink text-ink"
+                : "border-transparent text-umber hover:text-ink"
+            }`}
+          >
+            {tab.label}
+          </button>
+        ))}
       </div>
 
       {isReportLoading && !report ? (
-        <div className="py-16 flex flex-col items-center justify-center gap-3 text-[#9E9689]">
-          <Loader2 size={24} className="animate-spin text-[#C5A059]" />
+        <div className="py-20 flex flex-col items-center justify-center gap-3 text-umber">
+          <Loader2 size={22} className="animate-spin text-ink" />
           <span className="font-mono text-xs uppercase tracking-widest">
-            Aggregating usage telemetry…
+            {t(locale, "adminReports.loading")}
           </span>
         </div>
       ) : null}
 
       {/* Tab 1: Top Users & Limits */}
       {activeTab === "users" && report && (
-        <section className="space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div className="flex flex-wrap gap-2">
+        <section className="flex flex-col">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-5 sm:px-6 lg:px-8 py-3.5 border-b border-ink/10 bg-panel">
+            <div className="flex flex-wrap gap-3">
               {USER_FILTERS.map((f) => (
                 <button
                   key={f.key}
                   type="button"
                   onClick={() => setUserFilter(f.key)}
-                  className={`rounded-sm border px-3 py-1 text-xs transition-colors ${
+                  className={`text-xs transition-colors ${
                     userFilter === f.key
-                      ? "border-[#C5A059] bg-[#C5A059]/15 text-[#DFC285]"
-                      : "border-white/[0.1] bg-[#131217] text-[#9E9689] hover:text-[#F5F0E6]"
+                      ? "font-semibold text-ink underline underline-offset-4"
+                      : "text-umber hover:text-ink"
                   }`}
                 >
-                  {f.label}
+                  {t(locale, f.labelKey)}
                 </button>
               ))}
             </div>
@@ -420,32 +471,46 @@ export default function RagUsageReport() {
               type="search"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Filter by email or name…"
-              className="w-full sm:w-64 rounded-sm border border-white/[0.1] bg-[#0B0A0E] px-3 py-1.5 text-sm text-[#F5F0E6] placeholder:text-[#6E675F] focus:border-[#C5A059] focus:outline-none"
+              placeholder={t(locale, "adminReports.searchPlaceholder")}
+              className="w-full sm:w-64 border-b border-ink/20 bg-transparent py-1 text-base md:text-sm text-ink placeholder:text-muted focus:border-ink focus:outline-none"
             />
           </div>
 
-          <div className="overflow-x-auto border border-white/[0.08] bg-[#131217]">
-            <table className="w-full text-left border-collapse text-sm">
-              <thead>
-                <tr className="border-b border-white/[0.08] bg-[#0F0E13] font-mono text-[11px] uppercase tracking-wider text-[#8E867B]">
-                  <th className="py-3 px-4">Account</th>
-                  <th className="py-3 px-4">Tokens</th>
-                  <th className="py-3 px-4">Est. Cost</th>
-                  <th className="py-3 px-4">Calls (Today / Total)</th>
-                  <th className="py-3 px-4">Daily Limit</th>
-                  <th className="py-3 px-4">Signals</th>
-                  <th className="py-3 px-4 text-right">Action</th>
+          <div className="md:overflow-x-auto">
+            <table className="block md:table w-full text-left border-collapse text-sm">
+              <thead className="hidden md:table-header-group">
+                <tr className="border-b border-ink/10 font-mono text-[10px] uppercase tracking-[0.12em] text-umber">
+                  <th className="py-3 px-5 lg:px-8 font-medium">
+                    {t(locale, "adminReports.colAccount")}
+                  </th>
+                  <th className="py-3 px-4 font-medium">
+                    {t(locale, "adminReports.colTokens")}
+                  </th>
+                  <th className="py-3 px-4 font-medium">
+                    {t(locale, "adminReports.colCost")}
+                  </th>
+                  <th className="py-3 px-4 font-medium">
+                    {t(locale, "adminReports.colCalls")}
+                  </th>
+                  <th className="py-3 px-4 font-medium">
+                    {t(locale, "adminReports.colDailyLimit")}
+                  </th>
+                  <th className="py-3 px-4 font-medium">
+                    {t(locale, "adminReports.colSignals")}
+                  </th>
+                  <th className="py-3 px-5 lg:px-8 font-medium text-right">
+                    {t(locale, "adminReports.colAction")}
+                  </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-white/[0.06]">
+              <tbody className="block md:table-row-group divide-y divide-ink/08">
                 {filteredUsers.length === 0 ? (
-                  <tr>
+                  <tr className="block md:table-row">
                     <td
                       colSpan={7}
-                      className="py-10 px-4 text-center text-sm text-[#8E867B]"
+                      className="block md:table-cell py-12 px-5 text-center text-sm text-umber"
                     >
-                      No accounts match this filter window.
+                      {t(locale, "adminReports.emptyUsers")}
                     </td>
                   </tr>
                 ) : (
@@ -459,59 +524,84 @@ export default function RagUsageReport() {
                     return (
                       <tr
                         key={u.user_id}
-                        className="hover:bg-white/[0.02] align-top"
+                        className="block md:table-row px-5 py-4 md:p-0 space-y-2.5 md:space-y-0 hover:bg-stone/50 md:align-top"
                       >
-                        <td className="py-3.5 px-4">
-                          <div className="font-medium text-[#F7F3EB]">
+                        <td className="block md:table-cell md:py-3.5 md:px-5 lg:px-8">
+                          <div className="font-medium text-ink break-words">
                             {u.email}
                           </div>
-                          <div className="mt-0.5 text-xs text-[#8E867B] flex flex-wrap gap-2">
+                          <div className="mt-0.5 text-xs text-umber flex flex-wrap gap-2">
                             {u.name && <span>{u.name}</span>}
                             {u.is_superuser && (
-                              <span className="font-mono text-[#DFC285]">
-                                · Admin
+                              <span className="font-mono text-bronze">
+                                {t(locale, "adminReports.adminTag")}
                               </span>
                             )}
                             {!u.is_active && (
-                              <span className="font-mono text-[#E4B8B0]">
-                                · Suspended
+                              <span className="font-mono text-carmine">
+                                {t(locale, "adminReports.suspendedTag")}
                                 {u.ban_reason ? ` (${u.ban_reason})` : ""}
                               </span>
                             )}
                           </div>
                         </td>
-                        <td className="py-3.5 px-4 font-mono tabular-nums">
-                          <div className="text-[#F7F3EB]">
-                            {formatTokens(u.total_tokens)}
-                          </div>
-                          <div className="text-[11px] text-[#8E867B]">
-                            {formatTokens(u.input_tokens)} in /{" "}
-                            {formatTokens(u.output_tokens)} out
-                          </div>
-                        </td>
-                        <td className="py-3.5 px-4 font-mono tabular-nums text-[#DFC285]">
-                          {formatUsd(u.estimated_cost_usd)}
-                        </td>
-                        <td className="py-3.5 px-4 font-mono tabular-nums">
-                          <div className="text-[#F7F3EB]">
-                            {u.requests_today} / {u.effective_daily_limit}{" "}
-                            <span className="text-[#8E867B]">today</span>
-                          </div>
-                          <div className="text-[11px] text-[#8E867B]">
-                            {u.total_requests} total ({u.distinct_ip_count} IPs
-                            {u.failed_requests > 0
-                              ? ` · ${u.failed_requests} err`
-                              : ""}
-                            )
+                        <td className="flex items-baseline justify-between gap-3 md:table-cell md:py-3.5 md:px-4 font-mono tabular-nums">
+                          <span className="md:hidden text-[10px] uppercase tracking-[0.12em] text-umber">
+                            {t(locale, "adminReports.colTokens")}
+                          </span>
+                          <div className="text-right md:text-left">
+                            <div className="text-ink">
+                              {formatTokens(u.total_tokens)}
+                            </div>
+                            <div className="text-[11px] text-umber">
+                              {formatTokens(u.input_tokens)} in /{" "}
+                              {formatTokens(u.output_tokens)} out
+                            </div>
                           </div>
                         </td>
-                        <td className="py-3.5 px-4">
+                        <td className="flex items-baseline justify-between gap-3 md:table-cell md:py-3.5 md:px-4 font-mono tabular-nums text-bronze">
+                          <span className="md:hidden text-[10px] uppercase tracking-[0.12em] text-umber">
+                            {t(locale, "adminReports.colCost")}
+                          </span>
+                          <span>{formatUsd(u.estimated_cost_usd)}</span>
+                        </td>
+                        <td className="flex items-baseline justify-between gap-3 md:table-cell md:py-3.5 md:px-4 font-mono tabular-nums">
+                          <span className="md:hidden text-[10px] uppercase tracking-[0.12em] text-umber">
+                            {t(locale, "adminReports.mobileCalls")}
+                          </span>
+                          <div className="text-right md:text-left">
+                            <div className="text-ink">
+                              {u.requests_today} / {u.effective_daily_limit}{" "}
+                              <span className="text-umber">
+                                {t(locale, "adminReports.todayWord")}
+                              </span>
+                            </div>
+                            <div className="text-[11px] text-umber">
+                              {u.total_requests} {t(locale, "adminReports.totalWord")} (
+                              {t(locale, "adminReports.ipsCount", {
+                                count: u.distinct_ip_count,
+                              })}
+                              {u.failed_requests > 0
+                                ? ` · ${t(locale, "adminReports.errShort", {
+                                    count: u.failed_requests,
+                                  })}`
+                                : ""}
+                              )
+                            </div>
+                          </div>
+                        </td>
+                        <td className="flex items-center justify-between gap-3 md:table-cell md:py-3.5 md:px-4">
+                          <span className="md:hidden font-mono text-[10px] uppercase tracking-[0.12em] text-umber">
+                            {t(locale, "adminReports.colDailyLimit")}
+                          </span>
                           <div className="flex items-center gap-1.5">
                             <input
                               type="number"
                               min={0}
                               max={500}
-                              aria-label={`Custom daily limit for ${u.email}`}
+                              aria-label={t(locale, "adminReports.limitInputAria", {
+                                email: u.email,
+                              })}
                               placeholder={String(
                                 summary?.default_daily_limit ?? 3,
                               )}
@@ -522,35 +612,41 @@ export default function RagUsageReport() {
                                   [u.user_id]: e.target.value,
                                 }))
                               }
-                              className="w-16 rounded-sm border border-white/[0.12] bg-[#0B0A0E] px-2 py-1 font-mono text-xs tabular-nums text-[#F5F0E6] focus:border-[#C5A059] focus:outline-none"
+                              className="w-16 border border-ink/18 bg-surface px-2 py-1 font-mono text-base md:text-xs tabular-nums text-ink focus:border-ink focus:outline-none"
                             />
                             <button
                               type="button"
                               disabled={isModerating}
                               onClick={() => handleSaveLimit(u)}
-                              className="rounded-sm border border-[#C5A059]/40 bg-[#C5A059]/10 hover:bg-[#C5A059]/20 px-2 py-1 text-xs font-medium text-[#DFC285] transition-colors disabled:opacity-45"
+                              className="border border-ink/20 bg-surface hover:bg-ink hover:text-canvas px-2.5 py-1 text-xs font-medium text-ink transition-colors disabled:opacity-45"
                             >
-                              Save
+                              {t(locale, "adminReports.save")}
                             </button>
                             {u.custom_daily_rag_limit !== null && (
                               <button
                                 type="button"
                                 disabled={isModerating}
                                 onClick={() => handleResetLimit(u)}
-                                className="text-xs text-[#8E867B] hover:text-[#EDE7DC] px-1"
+                                className="text-xs text-umber hover:text-ink px-1"
                               >
-                                Reset
+                                {t(locale, "adminReports.reset")}
                               </button>
                             )}
                           </div>
                         </td>
-                        <td className="py-3.5 px-4">
-                          <RiskFlagList flags={u.risk_flags} />
+                        <td className="flex items-center justify-between gap-3 md:table-cell md:py-3.5 md:px-4">
+                          <span className="md:hidden font-mono text-[10px] uppercase tracking-[0.12em] text-umber">
+                            {t(locale, "adminReports.colSignals")}
+                          </span>
+                          <RiskFlagList flags={u.risk_flags} locale={locale} />
                         </td>
-                        <td className="py-3.5 px-4 text-right whitespace-nowrap">
+                        <td className="flex items-center justify-between gap-3 pt-1 md:pt-0 md:table-cell md:py-3.5 md:px-5 lg:px-8 md:text-right whitespace-nowrap">
+                          <span className="md:hidden font-mono text-[10px] uppercase tracking-[0.12em] text-umber">
+                            {t(locale, "adminReports.colAction")}
+                          </span>
                           {u.is_superuser ? (
-                            <span className="font-mono text-[11px] text-[#6E675F]">
-                              Protected
+                            <span className="font-mono text-[11px] text-muted">
+                              {t(locale, "adminReports.protected")}
                             </span>
                           ) : u.is_active ? (
                             <button
@@ -560,18 +656,18 @@ export default function RagUsageReport() {
                                 setBanTarget(u);
                                 setBanReason("");
                               }}
-                              className="rounded-sm border border-[#8B3A32]/70 bg-[#5E1914]/25 hover:bg-[#5E1914]/45 px-2.5 py-1 text-xs font-medium text-[#F2DCD8] transition-colors disabled:opacity-45"
+                              className="border border-carmine/40 bg-surface hover:bg-danger-bg hover:text-white px-2.5 py-1 text-xs font-medium text-carmine transition-colors disabled:opacity-45"
                             >
-                              Ban
+                              {t(locale, "adminReports.ban")}
                             </button>
                           ) : (
                             <button
                               type="button"
                               disabled={isModerating}
                               onClick={() => handleUnban(u)}
-                              className="rounded-sm border border-emerald-500/40 bg-emerald-950/30 hover:bg-emerald-950/50 px-2.5 py-1 text-xs font-medium text-emerald-300 transition-colors disabled:opacity-45"
+                              className="border border-sage/40 bg-surface hover:bg-sage hover:text-canvas px-2.5 py-1 text-xs font-medium text-sage transition-colors disabled:opacity-45"
                             >
-                              Unban
+                              {t(locale, "adminReports.unban")}
                             </button>
                           )}
                         </td>
@@ -587,77 +683,122 @@ export default function RagUsageReport() {
 
       {/* Tab 2: IP & Abuse Signals */}
       {activeTab === "ips" && report && (
-        <section className="overflow-x-auto border border-white/[0.08] bg-[#131217]">
-          <table className="w-full text-left border-collapse text-sm">
-            <thead>
-              <tr className="border-b border-white/[0.08] bg-[#0F0E13] font-mono text-[11px] uppercase tracking-wider text-[#8E867B]">
-                <th className="py-3 px-4">Masked IP &amp; Hash</th>
-                <th className="py-3 px-4">Accounts</th>
-                <th className="py-3 px-4">Requests</th>
-                <th className="py-3 px-4">Tokens &amp; Cost</th>
-                <th className="py-3 px-4">Last Seen</th>
-                <th className="py-3 px-4">Signals</th>
-                <th className="py-3 px-4 text-right">Action</th>
+        <section className="md:overflow-x-auto">
+          <table className="block md:table w-full text-left border-collapse text-sm">
+            <thead className="hidden md:table-header-group">
+              <tr className="border-b border-ink/10 font-mono text-[10px] uppercase tracking-[0.12em] text-umber">
+                <th className="py-3 px-5 lg:px-8 font-medium">
+                  {t(locale, "adminReports.colMaskedIp")}
+                </th>
+                <th className="py-3 px-4 font-medium">
+                  {t(locale, "adminReports.colAccounts")}
+                </th>
+                <th className="py-3 px-4 font-medium">
+                  {t(locale, "adminReports.colRequests")}
+                </th>
+                <th className="py-3 px-4 font-medium">
+                  {t(locale, "adminReports.colTokensCost")}
+                </th>
+                <th className="py-3 px-4 font-medium">
+                  {t(locale, "adminReports.colLastSeen")}
+                </th>
+                <th className="py-3 px-4 font-medium">
+                  {t(locale, "adminReports.colSignals")}
+                </th>
+                <th className="py-3 px-5 lg:px-8 font-medium text-right">
+                  {t(locale, "adminReports.colAction")}
+                </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-white/[0.06]">
+            <tbody className="block md:table-row-group divide-y divide-ink/08">
               {ips.length === 0 ? (
-                <tr>
+                <tr className="block md:table-row">
                   <td
                     colSpan={7}
-                    className="py-10 px-4 text-center text-sm text-[#8E867B]"
+                    className="block md:table-cell py-12 px-5 text-center text-sm text-umber"
                   >
-                    No IP telemetry recorded in this window yet.
+                    {t(locale, "adminReports.emptyIps")}
                   </td>
                 </tr>
               ) : (
                 ips.map((ip) => (
-                  <tr key={ip.ip_hash} className="hover:bg-white/[0.02] align-top">
-                    <td className="py-3.5 px-4">
-                      <div className="font-mono text-[#F7F3EB]">
+                  <tr
+                    key={ip.ip_hash}
+                    className="block md:table-row px-5 py-4 md:p-0 space-y-2 md:space-y-0 hover:bg-stone/50 md:align-top"
+                  >
+                    <td className="block md:table-cell md:py-3.5 md:px-5 lg:px-8">
+                      <div className="font-mono text-ink">
                         {ip.ip_preview}
                       </div>
-                      <div className="font-mono text-[11px] text-[#8E867B]">
+                      <div className="font-mono text-[11px] text-umber break-all md:break-normal">
                         {ip.ip_hash.slice(0, 14)}…
                         {ip.is_blocked && (
-                          <span className="ml-2 text-[#E4B8B0]">· Blocked</span>
+                          <span className="ml-2 text-carmine">
+                            {t(locale, "adminReports.blockedTag")}
+                          </span>
                         )}
                       </div>
                     </td>
-                    <td className="py-3.5 px-4 font-mono tabular-nums text-[#F7F3EB]">
-                      {ip.distinct_user_count}
+                    <td className="flex items-baseline justify-between gap-3 md:table-cell md:py-3.5 md:px-4 font-mono tabular-nums text-ink">
+                      <span className="md:hidden text-[10px] uppercase tracking-[0.12em] text-umber">
+                        {t(locale, "adminReports.colAccounts")}
+                      </span>
+                      <span>{ip.distinct_user_count}</span>
                     </td>
-                    <td className="py-3.5 px-4 font-mono tabular-nums">
-                      <span className="text-[#F7F3EB]">{ip.total_requests}</span>
-                      {ip.failed_requests > 0 && (
-                        <span className="text-xs text-[#E4B8B0] ml-1.5">
-                          ({ip.failed_requests} err)
-                        </span>
-                      )}
+                    <td className="flex items-baseline justify-between gap-3 md:table-cell md:py-3.5 md:px-4 font-mono tabular-nums">
+                      <span className="md:hidden text-[10px] uppercase tracking-[0.12em] text-umber">
+                        {t(locale, "adminReports.colRequests")}
+                      </span>
+                      <span>
+                        <span className="text-ink">{ip.total_requests}</span>
+                        {ip.failed_requests > 0 && (
+                          <span className="text-xs text-carmine ml-1.5">
+                            (
+                            {t(locale, "adminReports.errShort", {
+                              count: ip.failed_requests,
+                            })}
+                            )
+                          </span>
+                        )}
+                      </span>
                     </td>
-                    <td className="py-3.5 px-4 font-mono tabular-nums">
-                      <div className="text-[#F7F3EB]">
-                        {formatTokens(ip.total_tokens)}
+                    <td className="flex items-baseline justify-between gap-3 md:table-cell md:py-3.5 md:px-4 font-mono tabular-nums">
+                      <span className="md:hidden text-[10px] uppercase tracking-[0.12em] text-umber">
+                        {t(locale, "adminReports.mobileTokensCost")}
+                      </span>
+                      <div className="text-right md:text-left">
+                        <div className="text-ink">
+                          {formatTokens(ip.total_tokens)}
+                        </div>
+                        <div className="text-[11px] text-bronze">
+                          {formatUsd(ip.estimated_cost_usd)}
+                        </div>
                       </div>
-                      <div className="text-[11px] text-[#DFC285]">
-                        {formatUsd(ip.estimated_cost_usd)}
-                      </div>
                     </td>
-                    <td className="py-3.5 px-4 font-mono text-xs text-[#9E9689] whitespace-nowrap">
-                      {formatDate(ip.last_seen_utc)}
+                    <td className="flex items-baseline justify-between gap-3 md:table-cell md:py-3.5 md:px-4 font-mono text-xs text-umber whitespace-nowrap">
+                      <span className="md:hidden text-[10px] uppercase tracking-[0.12em] text-umber">
+                        {t(locale, "adminReports.colLastSeen")}
+                      </span>
+                      <span>{formatDate(ip.last_seen_utc, locale)}</span>
                     </td>
-                    <td className="py-3.5 px-4">
-                      <RiskFlagList flags={ip.risk_flags} />
+                    <td className="flex items-center justify-between gap-3 md:table-cell md:py-3.5 md:px-4">
+                      <span className="md:hidden font-mono text-[10px] uppercase tracking-[0.12em] text-umber">
+                        {t(locale, "adminReports.colSignals")}
+                      </span>
+                      <RiskFlagList flags={ip.risk_flags} locale={locale} />
                     </td>
-                    <td className="py-3.5 px-4 text-right whitespace-nowrap">
+                    <td className="flex items-center justify-between gap-3 pt-1 md:pt-0 md:table-cell md:py-3.5 md:px-5 lg:px-8 md:text-right whitespace-nowrap">
+                      <span className="md:hidden font-mono text-[10px] uppercase tracking-[0.12em] text-umber">
+                        {t(locale, "adminReports.colAction")}
+                      </span>
                       {ip.is_blocked ? (
                         <button
                           type="button"
                           disabled={isModerating}
                           onClick={() => handleUnblockIp(ip.ip_hash, ip.ip_preview)}
-                          className="rounded-sm border border-emerald-500/40 bg-emerald-950/30 hover:bg-emerald-950/50 px-2.5 py-1 text-xs font-medium text-emerald-300 transition-colors"
+                          className="border border-sage/40 bg-surface hover:bg-sage hover:text-canvas px-2.5 py-1 text-xs font-medium text-sage transition-colors"
                         >
-                          Unblock
+                          {t(locale, "adminReports.unblock")}
                         </button>
                       ) : (
                         <button
@@ -668,9 +809,9 @@ export default function RagUsageReport() {
                             setBlockReason("");
                             setBlockExpiryHours("168");
                           }}
-                          className="rounded-sm border border-[#8B3A32]/70 bg-[#5E1914]/25 hover:bg-[#5E1914]/45 px-2.5 py-1 text-xs font-medium text-[#F2DCD8] transition-colors"
+                          className="border border-carmine/40 bg-surface hover:bg-danger-bg hover:text-white px-2.5 py-1 text-xs font-medium text-carmine transition-colors"
                         >
-                          Block IP
+                          {t(locale, "adminReports.blockIp")}
                         </button>
                       )}
                     </td>
@@ -684,56 +825,87 @@ export default function RagUsageReport() {
 
       {/* Tab 3: Blocked IPs */}
       {activeTab === "blocked" && report && (
-        <section className="space-y-5">
-          <div className="overflow-x-auto border border-white/[0.08] bg-[#131217]">
-            <table className="w-full text-left border-collapse text-sm">
-              <thead>
-                <tr className="border-b border-white/[0.08] bg-[#0F0E13] font-mono text-[11px] uppercase tracking-wider text-[#8E867B]">
-                  <th className="py-3 px-4">Masked IP &amp; Hash</th>
-                  <th className="py-3 px-4">Reason</th>
-                  <th className="py-3 px-4">Blocked On</th>
-                  <th className="py-3 px-4">Expires</th>
-                  <th className="py-3 px-4 text-right">Action</th>
+        <section className="flex flex-col">
+          <div className="md:overflow-x-auto">
+            <table className="block md:table w-full text-left border-collapse text-sm">
+              <thead className="hidden md:table-header-group">
+                <tr className="border-b border-ink/10 font-mono text-[10px] uppercase tracking-[0.12em] text-umber">
+                  <th className="py-3 px-5 lg:px-8 font-medium">
+                    {t(locale, "adminReports.colMaskedIp")}
+                  </th>
+                  <th className="py-3 px-4 font-medium">
+                    {t(locale, "adminReports.colReason")}
+                  </th>
+                  <th className="py-3 px-4 font-medium">
+                    {t(locale, "adminReports.colBlockedOn")}
+                  </th>
+                  <th className="py-3 px-4 font-medium">
+                    {t(locale, "adminReports.colExpires")}
+                  </th>
+                  <th className="py-3 px-5 lg:px-8 font-medium text-right">
+                    {t(locale, "adminReports.colAction")}
+                  </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-white/[0.06]">
+              <tbody className="block md:table-row-group divide-y divide-ink/08">
                 {blockedIps.length === 0 ? (
-                  <tr>
+                  <tr className="block md:table-row">
                     <td
                       colSpan={5}
-                      className="py-10 px-4 text-center text-sm text-[#8E867B]"
+                      className="block md:table-cell py-12 px-5 text-center text-sm text-umber"
                     >
-                      No active network blocks.
+                      {t(locale, "adminReports.emptyBlocked")}
                     </td>
                   </tr>
                 ) : (
                   blockedIps.map((b) => (
-                    <tr key={b.blocked_ip_id} className="hover:bg-white/[0.02]">
-                      <td className="py-3.5 px-4">
-                        <div className="font-mono text-[#F7F3EB]">
+                    <tr
+                      key={b.blocked_ip_id}
+                      className="block md:table-row px-5 py-4 md:p-0 space-y-2 md:space-y-0 hover:bg-stone/50"
+                    >
+                      <td className="block md:table-cell md:py-3.5 md:px-5 lg:px-8">
+                        <div className="font-mono text-ink">
                           {b.ip_preview}
                         </div>
-                        <div className="font-mono text-[11px] text-[#8E867B]">
+                        <div className="font-mono text-[11px] text-umber break-all">
                           {b.ip_hash}
                         </div>
                       </td>
-                      <td className="py-3.5 px-4 text-[#CFC7BA]">
-                        {b.reason || "—"}
+                      <td className="flex items-baseline justify-between gap-3 md:table-cell md:py-3.5 md:px-4 text-umber">
+                        <span className="md:hidden font-mono text-[10px] uppercase tracking-[0.12em] text-umber">
+                          {t(locale, "adminReports.colReason")}
+                        </span>
+                        <span className="text-right md:text-left">
+                          {b.reason || "—"}
+                        </span>
                       </td>
-                      <td className="py-3.5 px-4 font-mono text-xs text-[#9E9689] whitespace-nowrap">
-                        {formatDate(b.created_at)}
+                      <td className="flex items-baseline justify-between gap-3 md:table-cell md:py-3.5 md:px-4 font-mono text-xs text-umber whitespace-nowrap">
+                        <span className="md:hidden text-[10px] uppercase tracking-[0.12em] text-umber">
+                          {t(locale, "adminReports.colBlockedOn")}
+                        </span>
+                        <span>{formatDate(b.created_at, locale)}</span>
                       </td>
-                      <td className="py-3.5 px-4 font-mono text-xs text-[#9E9689] whitespace-nowrap">
-                        {b.expires_at ? formatDate(b.expires_at) : "Permanent"}
+                      <td className="flex items-baseline justify-between gap-3 md:table-cell md:py-3.5 md:px-4 font-mono text-xs text-umber whitespace-nowrap">
+                        <span className="md:hidden text-[10px] uppercase tracking-[0.12em] text-umber">
+                          {t(locale, "adminReports.colExpires")}
+                        </span>
+                        <span>
+                          {b.expires_at
+                            ? formatDate(b.expires_at, locale)
+                            : t(locale, "adminReports.permanent")}
+                        </span>
                       </td>
-                      <td className="py-3.5 px-4 text-right">
+                      <td className="flex items-center justify-between gap-3 pt-1 md:pt-0 md:table-cell md:py-3.5 md:px-5 lg:px-8 md:text-right">
+                        <span className="md:hidden font-mono text-[10px] uppercase tracking-[0.12em] text-umber">
+                          {t(locale, "adminReports.colAction")}
+                        </span>
                         <button
                           type="button"
                           disabled={isModerating}
                           onClick={() => handleUnblockIp(b.ip_hash, b.ip_preview)}
-                          className="rounded-sm border border-emerald-500/40 bg-emerald-950/30 hover:bg-emerald-950/50 px-2.5 py-1 text-xs font-medium text-emerald-300 transition-colors"
+                          className="border border-sage/40 bg-surface hover:bg-sage hover:text-canvas px-2.5 py-1 text-xs font-medium text-sage transition-colors"
                         >
-                          Unblock
+                          {t(locale, "adminReports.unblock")}
                         </button>
                       </td>
                     </tr>
@@ -745,41 +917,41 @@ export default function RagUsageReport() {
 
           <form
             onSubmit={handleManualBlockSubmit}
-            className="border border-white/[0.08] bg-[#131217] p-4 space-y-3"
+            className="border-t border-ink/10 bg-panel px-5 sm:px-6 lg:px-8 py-5 space-y-3"
           >
-            <h2 className="font-display text-sm uppercase tracking-[0.12em] text-[#DFC285]">
-              Block IP Hash Manually
+            <h2 className="font-serif text-lg font-medium text-ink">
+              {t(locale, "adminReports.manualHeading")}
             </h2>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3 max-w-4xl">
               <input
                 type="text"
                 required
-                placeholder="SHA-256 IP hash"
+                placeholder={t(locale, "adminReports.manualHashPlaceholder")}
                 value={manualIpHash}
                 onChange={(e) => setManualIpHash(e.target.value)}
-                className="rounded-sm border border-white/[0.1] bg-[#0B0A0E] px-3 py-2 font-mono text-xs text-[#F5F0E6] placeholder:text-[#6E675F] focus:border-[#C5A059] focus:outline-none"
+                className="border border-ink/18 bg-surface px-3 py-2 font-mono text-base md:text-xs text-ink placeholder:text-muted focus:border-ink focus:outline-none"
               />
               <input
                 type="text"
-                placeholder="Masked label (e.g. 203.113.45.x)"
+                placeholder={t(locale, "adminReports.manualPreviewPlaceholder")}
                 value={manualIpPreview}
                 onChange={(e) => setManualIpPreview(e.target.value)}
-                className="rounded-sm border border-white/[0.1] bg-[#0B0A0E] px-3 py-2 text-xs text-[#F5F0E6] placeholder:text-[#6E675F] focus:border-[#C5A059] focus:outline-none"
+                className="border border-ink/18 bg-surface px-3 py-2 text-base md:text-xs text-ink placeholder:text-muted focus:border-ink focus:outline-none"
               />
               <div className="flex gap-2">
                 <input
                   type="text"
-                  placeholder="Reason (optional)"
+                  placeholder={t(locale, "adminReports.manualReasonPlaceholder")}
                   value={manualIpReason}
                   onChange={(e) => setManualIpReason(e.target.value)}
-                  className="flex-1 rounded-sm border border-white/[0.1] bg-[#0B0A0E] px-3 py-2 text-xs text-[#F5F0E6] placeholder:text-[#6E675F] focus:border-[#C5A059] focus:outline-none"
+                  className="flex-1 border border-ink/18 bg-surface px-3 py-2 text-base md:text-xs text-ink placeholder:text-muted focus:border-ink focus:outline-none"
                 />
                 <button
                   type="submit"
                   disabled={isModerating || !manualIpHash.trim()}
-                  className="rounded-sm border border-[#8B3A32]/70 bg-[#5E1914]/35 hover:bg-[#5E1914]/55 px-3.5 py-2 text-xs font-medium text-[#F2DCD8] transition-colors disabled:opacity-45"
+                  className="bg-danger-bg hover:bg-danger-hover px-3.5 py-2 text-xs font-medium text-white transition-colors disabled:opacity-45"
                 >
-                  Block
+                  {t(locale, "adminReports.blockBtn")}
                 </button>
               </div>
             </div>
@@ -793,30 +965,32 @@ export default function RagUsageReport() {
           role="dialog"
           aria-modal="true"
           aria-labelledby="ban-modal-title"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 px-4"
+          onClick={() => !isModerating && setBanTarget(null)}
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/45 dark:bg-black/70 backdrop-blur-xs px-4"
         >
           <form
             onSubmit={handleConfirmBan}
-            className="w-full max-w-md rounded-sm border border-[#C5A059]/30 bg-[#141218] p-5 space-y-4 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md border border-ink/15 bg-canvas p-6 space-y-4 shadow-2xl"
           >
             <div className="flex items-start justify-between gap-3">
               <div>
                 <h2
                   id="ban-modal-title"
-                  className="font-display text-base uppercase tracking-[0.08em] text-[#F7F3EB]"
+                  className="font-serif text-xl font-medium text-ink"
                 >
-                  Suspend Account
+                  {t(locale, "adminReports.banTitle")}
                 </h2>
-                <p className="text-xs text-[#9E9689] mt-1">
-                  Blocks login and immediately invalidates active tokens for{" "}
-                  <span className="text-[#EDE7DC]">{banTarget.email}</span>.
+                <p className="text-xs text-umber mt-1">
+                  {t(locale, "adminReports.banDescPrefix")}{" "}
+                  <span className="text-ink font-medium">{banTarget.email}</span>.
                 </p>
               </div>
               <button
                 type="button"
-                aria-label="Close modal"
+                aria-label={t(locale, "adminReports.closeModalAria")}
                 onClick={() => setBanTarget(null)}
-                className="text-[#8E867B] hover:text-[#F5F0E6]"
+                className="text-umber hover:text-ink"
               >
                 <X size={16} />
               </button>
@@ -825,9 +999,9 @@ export default function RagUsageReport() {
             <div className="space-y-1.5">
               <label
                 htmlFor="ban-reason-input"
-                className="block text-xs font-medium text-[#CFC7BA]"
+                className="block text-xs font-medium text-ink"
               >
-                Reason (shown to user if provided)
+                {t(locale, "adminReports.banReasonLabel")}
               </label>
               <input
                 id="ban-reason-input"
@@ -835,25 +1009,25 @@ export default function RagUsageReport() {
                 maxLength={300}
                 value={banReason}
                 onChange={(e) => setBanReason(e.target.value)}
-                placeholder="e.g. Automated token abuse"
-                className="w-full rounded-sm border border-white/[0.12] bg-[#0B0A0E] px-3 py-2 text-sm text-[#F5F0E6] placeholder:text-[#6E675F] focus:border-[#C5A059] focus:outline-none"
+                placeholder={t(locale, "adminReports.banReasonPlaceholder")}
+                className="w-full border border-ink/18 bg-surface px-3 py-2 text-base md:text-sm text-ink placeholder:text-muted focus:border-ink focus:outline-none"
               />
             </div>
 
-            <div className="flex justify-end gap-2.5 pt-2">
+            <div className="flex justify-end gap-2 pt-2">
               <button
                 type="button"
                 onClick={() => setBanTarget(null)}
-                className="rounded-sm border border-white/[0.12] px-3.5 py-1.5 text-xs text-[#CFC7BA] hover:text-[#F7F3EB]"
+                className="border border-ink/18 bg-surface px-3.5 py-1.5 text-xs text-ink hover:bg-stone"
               >
-                Cancel
+                {t(locale, "adminReports.cancel")}
               </button>
               <button
                 type="submit"
                 disabled={isModerating}
-                className="rounded-sm border border-[#8B3A32] bg-[#5E1914]/60 hover:bg-[#5E1914]/85 px-4 py-1.5 text-xs font-medium text-[#F7F3EB] disabled:opacity-45"
+                className="bg-danger-bg hover:bg-danger-hover px-4 py-1.5 text-xs font-medium text-white disabled:opacity-45"
               >
-                Confirm Suspend
+                {t(locale, "adminReports.confirmSuspend")}
               </button>
             </div>
           </form>
@@ -866,29 +1040,35 @@ export default function RagUsageReport() {
           role="dialog"
           aria-modal="true"
           aria-labelledby="block-ip-modal-title"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 px-4"
+          onClick={() => !isModerating && setBlockTarget(null)}
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/45 dark:bg-black/70 backdrop-blur-xs px-4"
         >
           <form
             onSubmit={handleConfirmBlockIp}
-            className="w-full max-w-md rounded-sm border border-[#C5A059]/30 bg-[#141218] p-5 space-y-4 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md border border-ink/15 bg-canvas p-6 space-y-4 shadow-2xl"
           >
             <div className="flex items-start justify-between gap-3">
               <div>
                 <h2
                   id="block-ip-modal-title"
-                  className="font-display text-base uppercase tracking-[0.08em] text-[#F7F3EB]"
+                  className="font-serif text-xl font-medium text-ink"
                 >
-                  Block Network Address
+                  {t(locale, "adminReports.blockTitle")}
                 </h2>
-                <p className="text-xs text-[#9E9689] mt-1 font-mono">
-                  {blockTarget.ip_preview} ({blockTarget.distinct_user_count} accounts)
+                <p className="text-xs text-umber mt-1 font-mono">
+                  {blockTarget.ip_preview} (
+                  {t(locale, "adminReports.blockAccountsCount", {
+                    count: blockTarget.distinct_user_count,
+                  })}
+                  )
                 </p>
               </div>
               <button
                 type="button"
-                aria-label="Close modal"
+                aria-label={t(locale, "adminReports.closeModalAria")}
                 onClick={() => setBlockTarget(null)}
-                className="text-[#8E867B] hover:text-[#F5F0E6]"
+                className="text-umber hover:text-ink"
               >
                 <X size={16} />
               </button>
@@ -897,29 +1077,29 @@ export default function RagUsageReport() {
             <div className="space-y-1.5">
               <label
                 htmlFor="block-expiry-select"
-                className="block text-xs font-medium text-[#CFC7BA]"
+                className="block text-xs font-medium text-ink"
               >
-                Duration
+                {t(locale, "adminReports.durationLabel")}
               </label>
               <select
                 id="block-expiry-select"
                 value={blockExpiryHours}
                 onChange={(e) => setBlockExpiryHours(e.target.value)}
-                className="w-full rounded-sm border border-white/[0.12] bg-[#0B0A0E] px-3 py-2 text-sm text-[#F5F0E6] focus:border-[#C5A059] focus:outline-none"
+                className="w-full border border-ink/18 bg-surface px-3 py-2 text-base md:text-sm text-ink focus:border-ink focus:outline-none"
               >
-                <option value="24">24 Hours</option>
-                <option value="168">7 Days</option>
-                <option value="720">30 Days</option>
-                <option value="">Permanent</option>
+                <option value="24">{t(locale, "adminReports.hours24")}</option>
+                <option value="168">{t(locale, "adminReports.days7")}</option>
+                <option value="720">{t(locale, "adminReports.days30")}</option>
+                <option value="">{t(locale, "adminReports.permanent")}</option>
               </select>
             </div>
 
             <div className="space-y-1.5">
               <label
                 htmlFor="block-reason-input"
-                className="block text-xs font-medium text-[#CFC7BA]"
+                className="block text-xs font-medium text-ink"
               >
-                Internal Reason
+                {t(locale, "adminReports.blockReasonLabel")}
               </label>
               <input
                 id="block-reason-input"
@@ -927,25 +1107,25 @@ export default function RagUsageReport() {
                 maxLength={300}
                 value={blockReason}
                 onChange={(e) => setBlockReason(e.target.value)}
-                placeholder="e.g. Multi-account quota farming"
-                className="w-full rounded-sm border border-white/[0.12] bg-[#0B0A0E] px-3 py-2 text-sm text-[#F5F0E6] placeholder:text-[#6E675F] focus:border-[#C5A059] focus:outline-none"
+                placeholder={t(locale, "adminReports.blockReasonPlaceholder")}
+                className="w-full border border-ink/18 bg-surface px-3 py-2 text-base md:text-sm text-ink placeholder:text-muted focus:border-ink focus:outline-none"
               />
             </div>
 
-            <div className="flex justify-end gap-2.5 pt-2">
+            <div className="flex justify-end gap-2 pt-2">
               <button
                 type="button"
                 onClick={() => setBlockTarget(null)}
-                className="rounded-sm border border-white/[0.12] px-3.5 py-1.5 text-xs text-[#CFC7BA] hover:text-[#F7F3EB]"
+                className="border border-ink/18 bg-surface px-3.5 py-1.5 text-xs text-ink hover:bg-stone"
               >
-                Cancel
+                {t(locale, "adminReports.cancel")}
               </button>
               <button
                 type="submit"
                 disabled={isModerating}
-                className="rounded-sm border border-[#8B3A32] bg-[#5E1914]/60 hover:bg-[#5E1914]/85 px-4 py-1.5 text-xs font-medium text-[#F7F3EB] disabled:opacity-45"
+                className="bg-danger-bg hover:bg-danger-hover px-4 py-1.5 text-xs font-medium text-white disabled:opacity-45"
               >
-                Confirm Block
+                {t(locale, "adminReports.confirmBlock")}
               </button>
             </div>
           </form>

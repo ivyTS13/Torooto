@@ -101,12 +101,14 @@ public sealed class FakeEmbeddingClient : IEmbeddingClient
     }
 }
 
-public sealed class FakeLlmStreamingRouter : ILlmStreamingRouter
+public sealed class FakeLlmStreamingRouter : ILlmStreamingRouter, ILlmToolAgentRouter
 {
     public bool ForceFail { get; set; }
     public string LastSystemPrompt { get; private set; } = string.Empty;
     public string LastUserPrompt { get; private set; } = string.Empty;
     public int CallCount { get; private set; }
+    public int ToolRoundCallCount { get; private set; }
+    public Queue<LlmToolPlanAttempt> ScriptedToolRounds { get; } = new();
     public IReadOnlyList<string> TokensToStream { get; set; } =
     [
         "The Fool announces ",
@@ -119,6 +121,32 @@ public sealed class FakeLlmStreamingRouter : ILlmStreamingRouter
         LastSystemPrompt = string.Empty;
         LastUserPrompt = string.Empty;
         CallCount = 0;
+        ToolRoundCallCount = 0;
+        ScriptedToolRounds.Clear();
+    }
+
+    public Task<LlmToolPlanAttempt> RunToolRoundAsync(
+        LlmToolPlanRequest request,
+        RagPolicySetting policy,
+        CancellationToken ct = default)
+    {
+        ct.ThrowIfCancellationRequested();
+        LastSystemPrompt = request.SystemPrompt;
+        LastUserPrompt = request.UserPrompt;
+        ToolRoundCallCount++;
+
+        if (ForceFail || ScriptedToolRounds.Count == 0)
+        {
+            return Task.FromResult(new LlmToolPlanAttempt(
+                false,
+                policy.PrimaryProvider.ToString(),
+                [],
+                null,
+                new LlmStreamUsage(),
+                "No scripted tool round configured."));
+        }
+
+        return Task.FromResult(ScriptedToolRounds.Dequeue());
     }
 
     public Task<LlmStreamAttempt> OpenStreamAsync(
@@ -213,7 +241,9 @@ public sealed class TorootoWebApplicationFactory : WebApplicationFactory<Program
             services.AddSingleton<IEmbeddingClient, FakeEmbeddingClient>();
 
             services.RemoveAll<ILlmStreamingRouter>();
+            services.RemoveAll<ILlmToolAgentRouter>();
             services.AddSingleton<ILlmStreamingRouter>(TestLlmRouter);
+            services.AddSingleton<ILlmToolAgentRouter>(TestLlmRouter);
         });
     }
 

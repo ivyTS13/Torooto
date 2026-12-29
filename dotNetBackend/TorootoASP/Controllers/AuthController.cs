@@ -30,7 +30,7 @@ public sealed class AuthController(IAuthService authService) : ControllerBase
     }
 
     [HttpPost("jwt/logout")]
-    [Authorize]
+    [AllowAnonymous]
     public IActionResult Logout()
     {
         return Ok(new ApiResponse<object>(true, null, "Successfully logged out."));

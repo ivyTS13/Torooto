@@ -28,6 +28,13 @@ public sealed class PileContentConfiguration : IEntityTypeConfiguration<PileCont
         builder.Property(e => e.Position)
             .HasColumnName("position");
 
+        builder.Property(e => e.IsClarifier)
+            .HasColumnName("is_clarifier")
+            .HasDefaultValue(false);
+
+        builder.Property(e => e.SlotLabel)
+            .HasColumnName("slot_label");
+
         builder.Property(e => e.IsDeleted)
             .HasColumnName("is_deleted");
 

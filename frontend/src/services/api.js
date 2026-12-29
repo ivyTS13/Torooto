@@ -5,6 +5,7 @@ export const API_BASE_URL =
   import.meta.env.VITE_API_URL || "http://localhost:5146";
 const apiClient = axios.create({
   baseURL: API_BASE_URL,
+  timeout: 15000,
   headers: {
     "Content-Type": undefined,
   },
@@ -30,14 +31,23 @@ apiClient.interceptors.response.use(
   (error) => {
     const status = error.response?.status;
     const url = error.config?.url;
+    const skipAuthRedirect = Boolean(error.config?.skipAuthRedirect);
+
+    if (skipAuthRedirect) {
+      const err = new Error(extractErrorMessage(error, error.message || "Request failed"));
+      err.status = status || 0;
+      return Promise.reject(err);
+    }
 
     if (status === 401) {
       if (url && (url.includes("/auth/jwt/login") || url.includes("/auth/jwt/logout"))) {
         return Promise.reject(extractErrorMessage(error, "Unauthorized"));
       }
 
-      useAuthStore.getState().logout();
-      window.location.href = "/login";
+      useAuthStore.getState().clearLocalSession();
+      if (window.location.pathname !== "/login") {
+        window.location.href = "/login";
+      }
       return Promise.reject("Session expired");
     }
 

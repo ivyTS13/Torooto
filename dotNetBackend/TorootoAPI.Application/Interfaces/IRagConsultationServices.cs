@@ -1,3 +1,4 @@
+using System.Text.Json;
 using TorootoAPI.Application.DTOs.Rag;
 using TorootoAPI.Domain.Enums;
 using TorootoAPI.Domain.Models;
@@ -93,6 +94,55 @@ public interface ILlmStreamingRouter
 {
     Task<LlmStreamAttempt> OpenStreamAsync(
         LlmGenerationRequest request,
+        RagPolicySetting policy,
+        CancellationToken ct = default);
+}
+
+public sealed record AgentToolDefinition(
+    string Name,
+    string Description,
+    JsonElement ParametersJsonSchema
+);
+
+public sealed record AgentToolCall(
+    string CallId,
+    string Name,
+    string ArgumentsJson,
+    string? ThoughtSignature = null
+);
+
+public sealed record AgentToolResult(
+    string CallId,
+    string Name,
+    string ResultJson
+);
+
+public sealed record AgentConversationTurn(
+    IReadOnlyList<AgentToolCall> ModelToolCalls,
+    IReadOnlyList<AgentToolResult> ToolResults
+);
+
+public sealed record LlmToolPlanRequest(
+    string SystemPrompt,
+    string UserPrompt,
+    IReadOnlyList<AgentToolDefinition> Tools,
+    IReadOnlyList<AgentConversationTurn> PriorToolTurns,
+    int MaxOutputTokens
+);
+
+public sealed record LlmToolPlanAttempt(
+    bool Success,
+    string ProviderUsed,
+    IReadOnlyList<AgentToolCall> ToolCalls,
+    string? DirectText,
+    LlmStreamUsage Usage,
+    string? ErrorMessage = null
+);
+
+public interface ILlmToolAgentRouter
+{
+    Task<LlmToolPlanAttempt> RunToolRoundAsync(
+        LlmToolPlanRequest request,
         RagPolicySetting policy,
         CancellationToken ct = default);
 }
